@@ -6,7 +6,7 @@ import worker from './worker.mjs';
 const db = new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('schema.sql', import.meta.url), 'utf8'));
 const env = {
-  SENDER: 'demo@example.org', BREVO_KEY:'fake',
+  SENDER: 'demo@example.org', BREVO_KEY:'fake', OTP_SECRET:'local-test-secret',
   DB: { prepare(sql) {
     const stmt = db.prepare(sql);
     return {bind(...values){return {first:()=>stmt.get(...values), run:()=>stmt.run(...values)}}};
@@ -15,6 +15,7 @@ const env = {
 let count=0, pin='', fail=false;
 globalThis.fetch = async (url, init) => {
   assert.equal(url, 'https://api.brevo.com/v3/smtp/email');
+  assert.equal(init.redirect, 'manual');
   const data=JSON.parse(init.body);
   assert.ok(!data.subject.includes('CUSTOM'));
   pin=data.textContent.match(/\b[0-9]{6}\b/)[0];
@@ -60,4 +61,12 @@ assert.equal(count,50);
 assert.ok(!JSON.stringify(db.prepare('SELECT * FROM codes').all()).includes('example.com'));
 await worker.scheduled({scheduledTime:Date.now()+86400001},env);
 assert.equal(db.prepare('SELECT count(*) n FROM codes').get().n,0);
-console.log('Passed: mail format, purpose, address, replay, attempts, expiry, cooldown, provider failure, IP, 50 sends, expiry cleanup.');
+const alias = {...base, email:'first.last+demo@gmail.com'};
+for (let i=0; i<5; i++) {
+  assert.equal(await send({...alias,id:nonce()}),200);
+  assert.equal(await send({...alias,email:'firstlast@googlemail.com',id:nonce()}),429);
+  db.exec('UPDATE codes SET issued=issued-91');
+}
+assert.equal(await send({...alias,id:nonce()}),429);
+assert.equal(count,55);
+console.log('Passed: mailbox aliases, five per address, mail format, purpose, address, replay, attempts, expiry, cooldown, provider failure, IP, 50 sends, expiry cleanup.');
