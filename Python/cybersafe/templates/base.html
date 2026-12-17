@@ -32,7 +32,7 @@
     <header class="auth-brand">{% include 'brand.html' %}</header>
   {% endif %}
   <main class="stack {% if not g.user %}signed-out{% endif %}">
-    {% if config.DEMO %}<p class="rule-note small">Учебная база · Локальный ИИ · Почта отключена. Для смены роли выберите другой профиль. После закрытия изменения исчезнут.</p>{% endif %}
+    {% if config.DEMO %}<p class="rule-note small">Учебная база · Локальный ИИ · {{ 'Коды приходят на вашу почту' if config.DEMO_CODES else 'Почта отключена' }}. Для смены роли выберите другой профиль. После закрытия изменения исчезнут.</p>{% endif %}
     {% for category, message in get_flashed_messages(with_categories=true) %}
       <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
     {% endfor %}

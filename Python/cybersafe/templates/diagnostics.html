@@ -34,7 +34,7 @@
   </section>
   <section class="tile stack">
     <div class="row"><h2>Отправка почты</h2>{{ icon('message',22) }}</div>
-    <strong>{{ 'Brevo API настроен' if smtp_ready and config.BREVO_API_KEY else 'SMTP настроен' if smtp_ready else 'Отключена' if config.DEMO else 'Нет настроек SMTP' }}</strong>
+    <strong>{{ 'Brevo API настроен' if smtp_ready and config.BREVO_API_KEY else 'SMTP настроен' if smtp_ready else 'Только коды подтверждения' if config.DEMO_CODES else 'Отключена' if config.DEMO else 'Нет настроек SMTP' }}</strong>
     <p>Проверка устанавливает защищённое соединение с сервером. Письма не отправляются, доставка не проверяется.</p>
     {% if smtp_ready %}{{ probe("smtp","Проверить Brevo API" if config.BREVO_API_KEY else "Проверить SMTP") }}{% endif %}
   </section>

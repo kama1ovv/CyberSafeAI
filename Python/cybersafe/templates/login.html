@@ -20,6 +20,7 @@
 {% block content %}
 {% if show_form %}
   <h1>Вход</h1>
+  {% if config.PERSONAL %}<p class="muted">Профили на этом устройстве · Для регистрации понадобится доступ к почте.</p>{% endif %}
   {% if profiles %}<div><a href="{{ url_for('auth.login') }}">К выбору профиля</a></div>{% endif %}
   <form class="card stack" method="post" action="{{ url_for('auth.login', profile=selected.User.id if selected else none, add=1 if request.args.get('add') == '1' else none) }}">
     {% if selected %}{{ profile_heading(selected) }}{% endif %}
@@ -57,6 +58,8 @@
     </article>
   {% endfor %}
   </div>
-  <div><a class="button secondary" href="{{ url_for('auth.login', add=1) }}">Добавить профиль</a></div>
+  <div class="actions"><a class="button secondary" href="{{ url_for('auth.login', add=1) }}">Добавить профиль</a>
+    {% if config.DEMO_CODES %}<a class="button" href="{{ url_for('auth.register') }}">Регистрация</a>{% endif %}
+  </div>
 {% endif %}
 {% endblock %}

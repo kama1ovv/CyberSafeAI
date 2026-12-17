@@ -3,6 +3,9 @@
 {% block title %}Регистрация · CyberSafe AI{% endblock %}
 {% block content %}
 <h1>Регистрация</h1>
+{% if config.DEMO_CODES %}
+<p class="muted">Для отправки кода адрес передаётся сервисам Cloudflare и Brevo. {% if config.DEMO %}Учебный профиль удалится при закрытии приложения. Придумайте отдельный пароль для демо.{% else %}Профиль и история сохраняются только на этом устройстве.{% endif %}</p>
+{% endif %}
 <section class="card stack">
   <div class="row"><h2>{{ 'Подтвердите почту' if recipient else 'Ваша почта' }}</h2><span class="badge">{{ 2 if recipient else 1 }} / 2</span></div>
   {% if recipient %}
