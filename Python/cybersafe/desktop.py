@@ -294,8 +294,8 @@ class DesktopWindow(QMainWindow):
         request.accept()
 
 
-def run_desktop(*, demo_dir=None, packaged=False, on_ready=None):
-    if not demo_dir and not packaged:
+def run_desktop(*, demo_dir=None, packaged=False, personal=False, on_ready=None):
+    if not demo_dir and not packaged and not personal:
         load_dotenv(PROJECT_ROOT / ".env")
     if sys.platform == "win32":
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CyberSafeAI.Desktop")
@@ -306,19 +306,23 @@ def run_desktop(*, demo_dir=None, packaged=False, on_ready=None):
     temporary = None
     if packaged:
         from .windows import configure
-        choice = configure(application, choose="--connect" in sys.argv, demo="--demo" in sys.argv)
+        choice = configure(application, choose="--connect" in sys.argv, demo="--demo" in sys.argv,
+                           personal="--personal" in sys.argv)
         if not choice:
             return 0
-        if isinstance(choice, tuple):
+        if choice == "personal":
+            personal = True
+        elif isinstance(choice, tuple):
             invitation, certificate = choice
         elif choice is not True:
             temporary, demo_dir = choice, choice.name
-    configured_url = os.environ.get("CYBERSAFE_SERVER_URL", "").strip()
+    personal_dir = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "CyberSafeAI" / "personal"
+    configured_url = "" if personal else os.environ.get("CYBERSAFE_SERVER_URL", "").strip()
     local = None
     snapshot = None
     from .startup import LoadingWindow
     # Only a theme hint is cached. User preferences still come from the signed-in profile.
-    target = configured_url or str(Path(os.getenv("CYBERSAFE_INSTANCE_DIR") or PROJECT_ROOT / "instance").resolve())
+    target = str(personal_dir) if personal else configured_url or str(Path(os.getenv("CYBERSAFE_INSTANCE_DIR") or PROJECT_ROOT / "instance").resolve())
     theme_key = "startup/" + hashlib.sha256(target.encode()).hexdigest()[:24]
     settings = QSettings("CyberSafeAI", "Desktop")
     theme = "system" if demo_dir else settings.value(theme_key, "system")
@@ -342,7 +346,11 @@ def run_desktop(*, demo_dir=None, packaged=False, on_ready=None):
         else:
             from cybersafe import create_app
 
-            app = loading.prepare(lambda: create_app({"TRUSTED_HOSTS": ["127.0.0.1"], "DESKTOP_HOST": True}))
+            if personal:
+                from .demo_mail import personal_app
+                app = loading.prepare(lambda: personal_app(personal_dir))
+            else:
+                app = loading.prepare(lambda: create_app({"TRUSTED_HOSTS": ["127.0.0.1"], "DESKTOP_HOST": True}))
             if app is None:
                 return 0
             # Invalid Host headers leave Flask without a URL adapter for the

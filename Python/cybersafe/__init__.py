@@ -80,13 +80,13 @@ def create_app(config=None, *, instance_dir=None):
     from .schema import initialize_database
     from .preferences import ACCOUNT_SECTIONS
 
-    if not getattr(sys, "frozen", False) and not (config or {}).get("DEMO"):
+    if not getattr(sys, "frozen", False) and not (config or {}).get("DEMO") and not (config or {}).get("PERSONAL"):
         load_dotenv(ROOT / ".env")
     instance = Path(instance_dir or os.getenv("CYBERSAFE_INSTANCE_DIR") or ROOT / "instance").resolve()
     app = Flask(__name__, instance_path=str(instance))
     instance.mkdir(parents=True, exist_ok=True)
     options = config or {}
-    https = os.getenv("CYBERSAFE_HTTPS") == "1"
+    https = not (options.get("PERSONAL") or options.get("DEMO")) and os.getenv("CYBERSAFE_HTTPS") == "1"
     if https and not (options.get("SECRET_KEY") or os.getenv("CYBERSAFE_SECRET_KEY")):
         raise ValueError("Для общего HTTPS-сервера задайте постоянный CYBERSAFE_SECRET_KEY.")
     app.config.from_mapping(

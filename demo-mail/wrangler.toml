@@ -1,0 +1,13 @@
+name = "cybersafe-demo-otp"
+main = "worker.mjs"
+compatibility_date = "2026-12-17"
+# account_id = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+workers_dev = true
+
+[triggers]
+crons = ["0 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cybersafe-demo-otp"
+database_id = "YOUR_D1_DATABASE_ID"

@@ -38,13 +38,15 @@ def parse_connection(value):
     return url, token, QSslCertificate(pem.encode("ascii"))
 
 
-def configure(application, *, choose=False, demo=False):
+def configure(application, *, choose=False, demo=False, personal=False):
     directory = Path(os.environ["LOCALAPPDATA"]) / "CyberSafeAI"
     directory.mkdir(exist_ok=True, parents=True)
     saved = directory / "server.txt"
     default = Path(__file__).resolve().parent.parent / "server.txt"
     owner = directory / "owner.txt"
     address = os.getenv("CYBERSAFE_SERVER_URL", "").strip()
+    if personal:
+        return "personal"
     if demo:
         return TemporaryDirectory(prefix="CyberSafeAI-demo-")
     if not address and owner.is_file() and not choose:
@@ -70,7 +72,15 @@ def configure(application, *, choose=False, demo=False):
     layout = QVBoxLayout(dialog)
     layout.setContentsMargins(28, 25, 28, 25)
     layout.setSpacing(15)
-    layout.addWidget(QLabel("<h2>Подключение к CyberSafe AI</h2>"))
+    layout.addWidget(QLabel("<h2>CyberSafe AI</h2>"))
+    personal_button = QPushButton("На этом устройстве")
+    personal_button.setMinimumHeight(42)
+    personal_button.clicked.connect(lambda: dialog.done(3))
+    layout.addWidget(personal_button)
+    hint = QLabel("Вход или регистрация по коду из письма. Профиль и история останутся на этом ПК.")
+    hint.setWordWrap(True)
+    layout.addWidget(hint)
+    layout.addWidget(QLabel("<b>Общая база</b>"))
     label = QLabel("Вставьте приглашение из раздела «Администрирование → Подключения» на основном ПК. "
                    "Не вводите адрес базы данных или пароль.")
     label.setWordWrap(True)
@@ -79,7 +89,7 @@ def configure(application, *, choose=False, demo=False):
     field.setPlaceholderText("Вставьте приглашение или постоянный HTTPS-адрес")
     field.setMinimumHeight(38)
     layout.addWidget(field)
-    message = QLabel("Без сервера можно попробовать приложение на учебных данных.")
+    message = QLabel("В деморежиме доступны учебные профили. Изменения сохраняются до закрытия окна.")
     message.setWordWrap(True)
     layout.addWidget(message)
     row = QHBoxLayout()
@@ -88,7 +98,9 @@ def configure(application, *, choose=False, demo=False):
         button.setMinimumHeight(38)
         row.addWidget(button)
     layout.addLayout(row)
-    connect.setDefault(True)
+    personal_button.setDefault(True)
+    personal_button.setFocus()
+    field.textChanged.connect(lambda text: (connect if text.strip() else personal_button).setDefault(True))
 
     connection = None
     def save():
@@ -111,6 +123,8 @@ def configure(application, *, choose=False, demo=False):
     connect.clicked.connect(save)
     sample.clicked.connect(lambda: dialog.done(2))
     result = dialog.exec()
+    if result == 3:
+        return "personal"
     if result == 2:
         return TemporaryDirectory(prefix="CyberSafeAI-demo-")
     return (connection or True) if result == QDialog.DialogCode.Accepted else False

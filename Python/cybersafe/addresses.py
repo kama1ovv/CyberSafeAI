@@ -10,7 +10,8 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from .mail import COOLDOWN, MAX_TRIES, VALID_FOR, MailError, _digest, _send_code, mail_ready
+from . import demo_mail
+from .mail import COOLDOWN, MAX_TRIES, VALID_FOR, MailError, _digest, _send_code, codes_ready
 from .models import AddressChallenge as Challenge, User, db, utcnow
 
 
@@ -35,14 +36,14 @@ def pending(purpose):
 
 
 def send(purpose, recipient):
-    if not mail_ready():
+    if not codes_ready():
         raise MailError("Отправка писем не настроена. Обратитесь к администратору.")
     if db.session.scalar(select(User.id).where(User.email == recipient)):
         raise ValueError("Эта почта уже привязана к аккаунту.")
     now = utcnow()
     code = f"{secrets.randbelow(1000000):06d}"
     binding = _binding(purpose, recipient)
-    digest = _digest(binding, purpose, now, code)
+    digest = demo_mail.challenge_id() if demo_mail.enabled() else _digest(binding, purpose, now, code)
     values = dict(binding=binding, digest=digest, issued_at=now, expires_at=now + VALID_FOR, attempts=0)
     insert = sqlite_insert if db.engine.dialect.name == "sqlite" else pg_insert
     db.session.execute(delete(Challenge).where(Challenge.expires_at <= now))
@@ -55,7 +56,10 @@ def send(purpose, recipient):
     if not stored:
         raise MailError("Код уже запрошен. Повторная отправка доступна через 90 секунд.")
     try:
-        _send_code(recipient, purpose, code)
+        if demo_mail.enabled():
+            demo_mail.send(recipient, purpose, digest)
+        else:
+            _send_code(recipient, purpose, code)
     except (MailError, ValueError):
         db.session.execute(delete(Challenge).where(Challenge.digest == digest))
         db.session.commit()
@@ -71,8 +75,13 @@ def verify(purpose, code):
         raise ValueError("Запросите новый код для этого адреса.")
     condition = (Challenge.purpose == purpose, Challenge.recipient == recipient, Challenge.digest == row.digest,
                  Challenge.expires_at > now, Challenge.attempts < MAX_TRIES)
-    if not re.fullmatch("[0-9]{6}", code) or not hmac.compare_digest(
-            _digest(row.binding, purpose, row.issued_at, code), row.digest):
+    valid = False
+    if row.attempts < MAX_TRIES and re.fullmatch(r"[0-9]{6}", code):
+        if demo_mail.enabled():
+            valid = demo_mail.verify(recipient, purpose, row.digest, code)
+        else:
+            valid = hmac.compare_digest(_digest(row.binding, purpose, row.issued_at, code), row.digest)
+    if not valid:
         db.session.execute(update(Challenge).where(*condition).values(attempts=Challenge.attempts + 1))
         db.session.commit()
         raise ValueError("Проверьте код. После пяти ошибок понадобится новый.")

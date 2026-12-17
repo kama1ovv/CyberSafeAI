@@ -16,6 +16,7 @@ from sqlalchemy import delete, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from . import demo_mail
 from .models import EmailCode, User, db, utcnow
 
 COOLDOWN = timedelta(seconds=90)
@@ -30,6 +31,10 @@ class MailError(Exception):
 def mail_ready():
     settings = current_app.config
     return bool((settings["SMTP_HOST"] or settings["BREVO_API_KEY"]) and settings["SMTP_FROM"])
+
+
+def codes_ready():
+    return demo_mail.enabled() or mail_ready()
 
 
 def _brevo_request(method, endpoint, **options):
@@ -160,12 +165,12 @@ def _digest(user_id, purpose, issued, code):
 
 
 def issue_code(user, purpose):
-    if not mail_ready():
+    if not codes_ready():
         raise MailError("Отправка писем пока не настроена. Обратитесь к владельцу приложения.")
     user_id, recipient = user.id, user.email
     now = utcnow()
     code = f"{secrets.randbelow(1000000):06d}"
-    digest = _digest(f"{user_id}:{recipient}", purpose, now, code)
+    digest = demo_mail.challenge_id() if demo_mail.enabled() else _digest(f"{user_id}:{recipient}", purpose, now, code)
     insert = sqlite_insert if db.engine.dialect.name == "sqlite" else pg_insert
     values = {"digest": digest, "issued_at": now, "expires_at": now + VALID_FOR, "attempts": 0}
     command = insert(EmailCode).values(user_id=user_id, purpose=purpose, **values)
@@ -178,7 +183,10 @@ def issue_code(user, purpose):
     if not stored:
         raise MailError("Подождите 90 секунд перед повторной отправкой кода.")
     try:
-        _send_code(recipient, purpose, code)
+        if demo_mail.enabled():
+            demo_mail.send(recipient, purpose, digest)
+        else:
+            _send_code(recipient, purpose, code)
     except (MailError, ValueError) as exc:
         db.session.execute(delete(EmailCode).where(
             EmailCode.user_id == user_id, EmailCode.purpose == purpose, EmailCode.digest == digest,
@@ -199,7 +207,11 @@ def consume_code(user_id, purpose, code):
     condition = (EmailCode.user_id == user_id, EmailCode.purpose == purpose, EmailCode.digest == row.digest,
                  EmailCode.attempts < MAX_TRIES, EmailCode.expires_at > now)
     recipient = db.session.get(User, user_id).email
-    if not hmac.compare_digest(row.digest, _digest(f"{user_id}:{recipient}", purpose, row.issued_at, code)):
+    if demo_mail.enabled():
+        valid = demo_mail.verify(recipient, purpose, row.digest, code)
+    else:
+        valid = hmac.compare_digest(row.digest, _digest(f"{user_id}:{recipient}", purpose, row.issued_at, code))
+    if not valid:
         db.session.execute(update(EmailCode).where(*condition).values(attempts=EmailCode.attempts + 1))
         return False
     return bool(db.session.execute(delete(EmailCode).where(*condition)).rowcount)
