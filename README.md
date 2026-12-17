@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | Установка на Windows x64 | [Установщик MSI · 261 МБ](https://github.com/kama1ovv/CyberSafeAI/releases/download/v1.8.0/CyberSafeAI-Setup.msi) | Запустите установщик, затем откройте CyberSafe AI из меню «Пуск». |
 | Windows x64 без установки | [Переносимая версия ZIP · 262 МБ](https://github.com/kama1ovv/CyberSafeAI/releases/download/v1.8.0/CyberSafeAI-Portable-x64.zip) | Распакуйте **весь** архив. Откройте `CyberSafeAI\CyberSafeAI.exe`. |
-| Python 3.12 x64 и VS Code | [Исходники ZIP](https://github.com/kama1ovv/CyberSafeAI/archive/refs/tags/v1.8.0.zip) · [Инструкция](Python/README.md) | Откройте папку `Python` и установите зависимости по инструкции ниже. |
+| Python 3.12 x64 и VS Code | [Исходники ZIP](https://github.com/kama1ovv/CyberSafeAI/archive/refs/heads/main.zip) · [Инструкция](Python/README.md) | Откройте папку `Python` и установите зависимости по инструкции ниже. |
 
-Обе готовые сборки содержат Python и библиотеки. В [релизе 1.8.0](https://github.com/kama1ovv/CyberSafeAI/releases/tag/v1.8.0) находятся установщик и переносимая версия. Кнопка **Code → Download ZIP** скачивает только исходники и документацию.
+Обе готовые сборки содержат Python и библиотеки. В [релизе CyberSafe AI](https://github.com/kama1ovv/CyberSafeAI/releases/tag/v1.8.0) находятся установщик и переносимая версия. Кнопка **Code → Download ZIP** скачивает только исходники и документацию.
 
 ## Первая проверка за минуту
 
@@ -29,6 +29,8 @@
 ## Запуск из исходников
 
 Установите [Python 3.12 для Windows](https://www.python.org/downloads/windows/). В VS Code откройте папку [Python](Python), затем терминал PowerShell и выполните команды по порядку.
+
+Если Windows не находит команду `py`, проверьте `python --version`. Для Python 3.12 замените первую команду на `python -m venv .venv`. Если интерпретатор не добавлен в PATH, используйте полный путь к нему, например `& "C:\Python312\python.exe" -m venv .venv`.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -57,3 +59,7 @@ py -3.12 -m venv .venv
 | [Windows-Setup](Windows-Setup) | Установка, обновление и проверка MSI |
 
 [Контрольные суммы SHA-256](SHA256SUMS.txt) · [Порядок подключения второго ПК](Python/windows/START.txt) · [Лицензии библиотек](Python/licenses) · [Сведения о модели OCR](Python/cybersafe/ocr_models/NOTICE.txt)
+
+## Контакты
+
+По вопросам о проекте пишите на [kamalovvchingizz@gmail.com](mailto:kamalovvchingizz@gmail.com).

@@ -1,4 +1,4 @@
-CyberSafe AI 1.8.0 · Windows x64
+CyberSafe AI
 
 ПЕРВЫЙ ЗАПУСК
 Установите MSI или извлеките переносимый архив целиком и запустите CyberSafeAI.exe.

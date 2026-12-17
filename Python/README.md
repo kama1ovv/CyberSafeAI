@@ -8,6 +8,8 @@
 
 Откройте эту папку в VS Code через **Файл → Открыть папку**. Создайте окружение в терминале.
 
+Если Windows не находит команду `py`, проверьте `python --version`. Для Python 3.12 замените первую команду на `python -m venv .venv`. Если интерпретатор не добавлен в PATH, используйте полный путь к нему, например `& "C:\Python312\python.exe" -m venv .venv`.
+
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
