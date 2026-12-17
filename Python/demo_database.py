@@ -48,12 +48,13 @@ def demo_app(directory, device_secret):
     from cybersafe import create_app
     from cybersafe.auth import DEVICE_HEADER, load_user, start_session
     from cybersafe.models import utcnow
+    from cybersafe.demo_mail import ORIGIN
 
     database = Path(directory, "demo.db")
     with database.open("xb") as file:
         file.write(build(utcnow() - timedelta(days=5)))
     app = create_app({
-        "DEMO": True, "SECRET_KEY": token_hex(32), "TRUSTED_HOSTS": ["127.0.0.1"],
+        "DEMO": True, "DEMO_CODES": bool(ORIGIN), "SECRET_KEY": token_hex(32), "TRUSTED_HOSTS": ["127.0.0.1"],
         "SQLALCHEMY_DATABASE_URI": "sqlite:///" + database.as_posix(),
         "AI_API_KEY": "", "BREVO_API_KEY": "", "SMTP_USER": "", "SMTP_PASSWORD": "", "SMTP_HOST": "", "SMTP_FROM": "",
         "SESSION_COOKIE_SECURE": False,
