@@ -22,6 +22,7 @@ def verify():
     def ready(window, ok):
         checks["page"] = ok
         def finish(html):
+            checks["registration"] = 'href="/register"' in html
             checks["profiles"] = html.count("Открыть профиль") == 3
             window.web.loadFinished.connect(check_login)
             window.navigate("/login?add=1")
@@ -55,6 +56,14 @@ def verify():
     try:
         with tempfile.TemporaryDirectory(prefix="CyberSafeAI-test-") as folder:
             checks["Qt"] = run_desktop(demo_dir=folder, on_ready=ready) == 0
+        from cybersafe.demo_mail import personal_app
+        from cybersafe.models import db
+        with tempfile.TemporaryDirectory(prefix="CyberSafeAI-personal-test-") as folder:
+            app = personal_app(folder)
+            with app.app_context():
+                app.config["SERVER_NAME"] = "127.0.0.1"
+                checks["personal"] = "только на этом устройстве" in app.test_client().get("/register").text
+                db.engine.dispose()
         from importlib import import_module
         for module in ("psycopg", "sqlcipher3", "keyring.backends.Windows", "zxingcpp",
                        "openpyxl", "reportlab.pdfgen.canvas", "httpx", "cheroot.wsgi"):

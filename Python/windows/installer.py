@@ -9,9 +9,9 @@ import sys
 from uuid import UUID, uuid5
 
 PRODUCT = "CyberSafe AI"
-VERSION = "1.8.0"
+VERSION = "1.8.1"
 UPGRADE = "{657930E3-2C07-4BD3-9AC8-4E9712B98932}"
-PRODUCT_CODE = "{12971A0A-8A8F-4A8F-99F7-D43247541CFE}"
+PRODUCT_CODE = "{D51FFC9F-EC8E-4FBD-AE6E-901CE40C58AB}"
 
 
 def ui(db):
@@ -79,7 +79,7 @@ def build(root, output):
         folder.start_component(f"C{number}", feature, 0, "CyberSafeAI.exe" if path == root else members[0].name,
                                "{" + component_id + "}")
         for child in members:
-            file_id = folder.add_file(child.name, version="1.8.0.0" if child.name=="CyberSafeAI.exe" else None)
+            file_id = folder.add_file(child.name, version="1.8.1.0" if child.name=="CyberSafeAI.exe" else None)
             if child.name == "CyberSafeAI.exe":
                 exe_id = file_id
     msi.add_data(db, "Icon", [("CyberSafe.ico", msi.Binary(str(root / "_internal/cybersafe/static/cybersafe.ico")))])
