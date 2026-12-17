@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Диагностика · CyberSafe AI{% endblock %}
+{% macro probe(action, title) %}
+<form method="post" data-probe>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="{{ action }}">
+  <button class="compact secondary">{{ icon('pulse',16) }} {{ title }}</button>
+</form>
+{% endmacro %}
+{% block content %}
+<header class="row desk-heading">
+  <div><small>Состояние на {{ now|datetime_ru }}</small><h1>Диагностика</h1></div>
+  <a class="button secondary" href="{{ url_for('health.index') }}">{{ icon('clock',16) }} Обновить</a>
+</header>
+<div class="health-grid">
+  <section class="tile stack">
+    <div class="row"><h2>База данных</h2>{{ icon('data',22) }}</div>
+    <strong>{{ database }} · {{ db_ms }} мс</strong>
+    <p>База ответила на запрос статистики. Время измерено для одного запроса после подключения.</p>
+    <a href="{{ url_for('desk.data_overview') }}">Данные проекта {{ icon('arrow',14) }}</a>
+  </section>
+  <section class="tile stack">
+    <div class="row"><h2>Локальная копия</h2>{{ icon('box',22) }}</div>
+    {% if has_snapshot %}
+      <strong>{{ 'Сбой обновления' if copy_error else (updated|datetime_ru if updated else 'Ещё не создана') }}</strong>
+      <p>Можно проверить целостность таблиц, связи и совпадение двух файлов без вывода записей.</p>
+      <div class="actions">{% if updated %}{{ probe("snapshot","Проверить файлы") }}{% endif %}<a href="{{ url_for('snapshots.local') }}">Управление {{ icon('arrow',14) }}</a></div>
+    {% else %}
+      <strong>Данные уже на устройстве</strong>
+      <p>Отдельную зашифрованную копию приложение создаёт при подключении к PostgreSQL.</p>
+      <a href="{{ url_for('snapshots.schema') }}">Схема связей {{ icon('arrow',14) }}</a>
+    {% endif %}
+  </section>
+  <section class="tile stack">
+    <div class="row"><h2>Отправка почты</h2>{{ icon('message',22) }}</div>
+    <strong>{{ 'Brevo API настроен' if smtp_ready and config.BREVO_API_KEY else 'SMTP настроен' if smtp_ready else 'Отключена' if config.DEMO else 'Нет настроек SMTP' }}</strong>
+    <p>Проверка устанавливает защищённое соединение с сервером. Письма не отправляются, доставка не проверяется.</p>
+    {% if smtp_ready %}{{ probe("smtp","Проверить Brevo API" if config.BREVO_API_KEY else "Проверить SMTP") }}{% endif %}
+  </section>
+  <section class="tile stack">
+    <div class="row"><h2>Внешний ИИ</h2>{{ icon('spark',22) }}</div>
+    <strong>{{ provider }} · {{ 'настроен' if online else 'отключён' if config.DEMO or not g.user.ai_enabled else 'нет ключа' }}</strong>
+    <p>За сегодня использовано {{ used }} из {{ config.AI_PROJECT_DAILY_LIMIT }} запросов проекта. Проверка расходует один запрос на вымышленное письмо.</p>
+    <div class="actions">
+      {% if online and used < config.AI_PROJECT_DAILY_LIMIT and config.AI_DAILY_LIMIT > 0 %}{{ probe("ai","Проверить ИИ") }}{% endif %}
+      <a href="{{ url_for('desk.ai_quota') }}">Квоты {{ icon('arrow',14) }}</a>
+    </div>
+  </section>
+  <section class="tile stack health-local">
+    <div class="row"><h2>Локальная модель</h2><a href="{{ url_for('main.demo') }}">Разбор примеров {{ icon('arrow',14) }}</a></div>
+    <p>{{ 'В трёх учебных примерах оценка растёт вместе с риском.' if ordered else 'Порядок оценок изменился. Проверьте разбор примеров.' }} Баллы показывают сходство с фишингом по шкале от 0 до 100.</p>
+    <div>{% for title in ['План встречи','Проверка доступа','Запрос кода'] %}
+      <div><span>{{ title }}</span><strong>{{ scores[loop.index0] }}</strong><progress aria-label="{{ title }}" max="100" value="{{ scores[loop.index0] }}"></progress></div>
+    {% endfor %}</div>
+  </section>
+</div>
+{% endblock %}

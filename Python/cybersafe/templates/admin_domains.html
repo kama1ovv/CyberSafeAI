@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Повторные жалобы · CyberSafe AI{% endblock %}
+{% block content %}
+<h1>Повторные жалобы по доменам</h1>
+
+<section class="card stack">
+  <p class="muted">Здесь показаны домены с двумя или более жалобами. Количество жалоб помогает выбрать, что проверить первым.</p>
+  {% if rows %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Домен</th><th>Жалобы</th><th>Последняя жалоба</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr><td><a href="{{ url_for('desk.reports', domain=row.domain) }}"><code>{{ row.domain }}</code></a></td>
+          <td>{{ row.total }}</td><td>{{ row.latest|datetime_ru }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<p class="muted">Повторных жалоб пока нет.</p>{% endif %}
+  <div class="actions">
+    {% if page > 1 %}<a href="{{ url_for('desk.domains', page=page - 1) }}">Назад</a>{% endif %}
+    {% if has_next %}<a href="{{ url_for('desk.domains', page=page + 1) }}">Дальше</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Данные проекта{% endblock %}
+{% block content %}
+  <div class="stack">
+    <div class="row"><h1>Данные проекта</h1><a class="button secondary" href="{{ url_for('snapshots.schema') }}">Схема связей</a></div>
+    
+    <p>Приложение подключено к {{ backend }}. Сводка показывает текущее количество записей.</p>
+    {% if backend == 'PostgreSQL' %}<div><a class="button" href="{{ url_for('snapshots.local') }}">Локальная копия SQLite</a></div>{% endif %}
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th scope="col">Раздел</th><th scope="col">Записей</th></tr></thead>
+        <tbody>
+          {% for label, count in counts %}<tr><th scope="row">{{ label }}</th><td>{{ count }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <nav class="actions" aria-label="Просмотр записей">
+
+      <a class="button secondary" href="{{ url_for('desk.users') }}">Аккаунты</a>
+      <a class="button secondary" href="{{ url_for('desk.tickets') }}">Обращения</a>
+      <a class="button secondary" href="{{ url_for('desk.reports') }}">Жалобы</a>
+      <a class="button secondary" href="{{ url_for('desk.audit') }}">Журнал действий</a>
+    </nav>
+  </div>
+{% endblock %}

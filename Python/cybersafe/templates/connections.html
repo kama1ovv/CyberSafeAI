@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Подключения · CyberSafe AI{% endblock %}
+{% block content %}
+<header class="row"><h1>Подключения</h1><span class="badge">{{ 'Сеанс запущен' if endpoint and endpoint.invite else 'Нет приглашений' }}</span></header>
+{% if endpoint %}
+<section class="card stack">
+  <h2>{{ 'Локальная сеть или VPN' if endpoint.mode=='lan' else 'Через интернет' }}</h2>
+  {% if endpoint.error %}<p role="alert">{{ endpoint.error }}</p>
+  {% elif endpoint.invite %}
+  {% if not endpoint.resolved %}
+  <p role="status" class="rule-note">Адрес создан, но DNS на основном ПК пока его не находит. Обновите страницу через минуту. Если адрес не откроется, используйте общую сеть или частную сеть VPN.</p>
+  {% endif %}
+  <label class="field">Приглашение для Windows
+    <input id="invitation" type="text" readonly value="{{ endpoint.invite }}" autocomplete="off">
+  </label>
+  <div class="actions"><button type="button" data-copy-invite>Скопировать приглашение</button><small role="status" data-copy-note></small></div>
+  <p>Передайте приглашение только участникам. На другом ПК откройте CyberSafeAI.exe, вставьте приглашение и нажмите «Подключиться». Каждому нужен собственный вход.</p>
+  <p class="muted">Не закрывайте приложение и не переводите компьютер в спящий режим. После остановки старое приглашение перестанет действовать.</p>
+  {% else %}<p role="status" data-share-wait>Получаем адрес Cloudflare… Если подключение затянулось, проверьте интернет и повторите попытку.</p>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="secondary" name="mode" value="stop">Остановить доступ</button>
+  </form>
+</section>
+<script src="{{ url_for('static',filename='connections.js') }}" defer></script>
+{% else %}
+<p>Выберите сеть для сеанса. Пока CyberSafe AI открыт на этом ПК, участники смогут войти со своих устройств. Приватные ключи остаются на основном компьютере.</p>
+<section class="card stack">
+  <h2>{{ icon('people',22) }} Одна сеть Wi-Fi или VPN</h2>
+  <p>Для общей сети выберите Wi-Fi или Ethernet. Из разных сетей можно подключиться через собственную частную сеть, например Tailscale. В этом случае выберите адрес VPN основного ПК. Сертификат действует трое суток.</p>
+  {% if addresses %}
+  <form class="actions" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Адрес этого ПК <select name="address">{% for ip in addresses %}<option>{{ ip }}</option>{% endfor %}</select></label>
+    <button name="mode" value="lan">Создать приглашение</button>
+  </form>
+  {% else %}<p class="muted">Локальная сеть не найдена. Подключитесь к Wi-Fi или Ethernet и обновите страницу.</p>{% endif %}
+</section>
+<section class="card stack">
+  <h2>{{ icon('browser',22) }} Через интернет</h2>
+  <p>Для разных сетей и мобильного интернета. Будет создан временный адрес Cloudflare Quick Tunnel. Трафик пройдёт через Cloudflare. Сервис предназначен для демонстраций и может прервать соединение.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button name="mode" value="internet">Открыть временный доступ</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

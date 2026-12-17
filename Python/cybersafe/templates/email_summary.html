@@ -1,0 +1,40 @@
+{% extends "email_message.html" %}
+{% block preview %}Ваша статистика проверок и план защиты за выбранный период.{% endblock %}
+{% block category %}Аналитика{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 22px;color:#52525b;font-size:14px;line-height:21px">{{ data.filters[data.kind] }} · {{ data.periods[data.period] }} · {{ data.generated_at|datetime_ru }}</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="table-layout:fixed">
+  <tr><td class="inverse" colspan="3" bgcolor="#18181b" style="padding:20px 22px;border-radius:18px;color:#ffffff">
+    <p style="margin:0 0 6px;font-size:14px;font-weight:600">Рейтинг защиты</p>
+    <strong style="font-size:38px;line-height:44px">{{ progress.rating }}</strong><span class="inverse-sub" style="color:#d4d4d8;font-size:16px"> / 100</span>
+  </td></tr>
+  <tr><td colspan="3" height="10" style="font-size:1px;line-height:10px">&nbsp;</td></tr>
+  <tr>
+  {% for label,value in [('Проверок',data.totals.total),('Высокий риск',data.totals.high),('В архиве',data.totals.archived)] %}
+    <td class="tint ink" width="33%" valign="top" align="center" bgcolor="#f2f2f4" style="padding:14px 4px;color:#18181b;border-radius:{{ '14px 0 0 14px' if loop.first else '0 14px 14px 0' if loop.last else '0' }}">
+      <strong class="metric" style="font-size:25px;line-height:32px">{{ value }}</strong>
+      <div class="stat muted" style="margin-top:3px;font-size:13px;color:#52525b;line-height:18px">{{ label }}</div>
+    </td>
+  {% endfor %}
+  </tr>
+</table>
+<h2 style="font-size:19px;line-height:25px;margin:26px 0 10px">Динамика проверок</h2>
+<table width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;line-height:20px;color:inherit">
+  <thead><tr class="muted" style="color:#52525b">
+    <th align="left" style="padding:7px 0">{{ 'Месяц' if data.period=='year' else 'Дата' }} UTC</th>
+    <th align="right" style="padding:7px 0">Всего</th><th align="right" style="padding:7px 0">С риском</th>
+  </tr></thead>
+  <tbody>{% for day,label,total,risk in data.days %}
+  <tr>{% for value in [day.strftime('%m.%Y' if data.period=='year' else '%d.%m.%Y'),total,risk] %}
+    <td class="line" align="{{ 'left' if loop.first else 'right' }}" style="border-top:1px solid #e4e4e7;padding:8px 0">{{ value }}</td>
+  {% endfor %}</tr>
+  {% endfor %}</tbody>
+</table>
+<p class="muted" style="color:#52525b;font-size:13px;line-height:20px;margin:8px 0 0">В столбце «С риском» учтены проверки со средним и высоким риском.</p>
+<h2 style="font-size:19px;line-height:25px;margin:26px 0 10px">План защиты</h2>
+{% for item in progress.checklist if item.id not in progress.done %}
+<p style="margin:6px 0;font-size:15px;line-height:22px">• &nbsp;{{ item.title }}</p>
+{% else %}<p style="margin:0">Все пункты плана выполнены.</p>{% endfor %}
+{% endblock %}
+{% block footer %}Отчёт запрошен в разделе «Аналитика» CyberSafe AI.{% endblock %}

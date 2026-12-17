@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Администрирование · CyberSafe AI{% endblock %}
+{% block content %}
+<header class="row desk-heading">
+  <div><small class="muted">{{ role_labels[g.user.role] }}</small><h1>Администрирование</h1></div>
+  <div class="actions">
+  {% if g.user.role=='superadmin' %}<a class="button" href="{{ url_for('health.index') }}">{{ icon('pulse',16) }} Диагностика</a>{% endif %}
+  <a class="button secondary" href="{{ url_for('desk.dashboard') }}">{{ icon('clock',16) }} Обновить</a>
+  </div>
+</header>
+<section class="desk-stats" aria-label="Рабочие очереди">
+  {% for label, value, symbol, href, hint in [
+    ('Ждут ответа',totals.tickets,'message',url_for('desk.tickets',status='open'),'Открытые обращения'),
+    ('Новые жалобы',totals.reports,'flag',url_for('desk.reports',status='new'),'Все приоритеты'),
+    ('Срочные',totals.urgent,'alert',url_for('desk.reports',status='new',priority='urgent'),'Среди новых жалоб'),
+    ('Назначено мне',totals.mine,'person',url_for('desk.reports',status='new',assignee='mine'),'Мои новые жалобы')] %}
+    <a class="tile desk-stat" href="{{ href }}">
+      <span class="row"><span>{{ icon(symbol) }} {{ label }}</span>{{ icon('arrow',15) }}</span>
+      <strong>{{ value }}</strong><small>{{ hint }}</small>
+    </a>
+  {% endfor %}
+</section>
+<div class="desk-queues">
+  <section class="tile">
+    <div class="row"><h2>Обращения</h2><a href="{{ url_for('desk.tickets') }}">Все {{ icon('arrow',14) }}</a></div>
+    {% for t in waiting %}
+      <a class="queue-row" href="{{ url_for('desk.ticket',ticket_id=t.id) }}">
+        <span class="avatar">{{ t.name[0]|upper }}</span><span><strong>{{ t.subject }}</strong><small>№{{ t.id }} · {{ t.name }}</small></span>
+        <small>{{ t.updated_at.strftime('%d.%m · %H:%M') }}</small>
+      </a>
+    {% else %}
+      <div class="empty">{{ icon('message',30) }}<strong>Все обращения обработаны</strong><span>Здесь появятся вопросы, которые ждут ответа.</span></div>
+    {% endfor %}
+    {% if waiting %}<small class="muted">Сначала те, кто ждёт дольше · UTC</small>{% endif %}
+  </section>
+  <section class="tile">
+    <div class="row"><h2>Жалобы на ссылки</h2><a href="{{ url_for('desk.reports') }}">Все {{ icon('arrow',14) }}</a></div>
+    {% for report in reports %}
+      <a class="queue-row" href="{{ url_for('desk.reports',report=report.id) }}">
+        <span class="avatar">{{ icon('link',16) }}</span><span><strong>{{ report.domain or 'Ссылка' }}</strong><small>№{{ report.id }} · {{ report.created_at.strftime('%d.%m · %H:%M') }}</small></span>
+        <span class="badge {{ 'high' if report.priority=='urgent' }}">{{ priorities[report.priority] }}</span>
+      </a>
+    {% else %}
+      <div class="empty">{{ icon('flag',30) }}<strong>Новых жалоб нет</strong><a href="{{ url_for('desk.domains') }}">Посмотреть повторные домены</a></div>
+    {% endfor %}
+    {% if reports %}<small class="muted">Сначала срочные · UTC</small>{% endif %}
+  </section>
+</div>
+<div class="desk-queues">
+  <section class="tile risk-strip">
+    <div class="row"><h2>Проверки проекта</h2><strong>{{ totals.checks }}</strong></div>
+    {% for name,n in [('Высокий риск',totals.high),('Средний риск',totals.medium),('Низкий риск',totals.checks-totals.high-totals.medium)] %}
+      <div><span>{{ name }}</span><progress aria-label="{{ name }}" value="{{ n }}" max="{{ totals.checks or 1 }}"></progress><strong>{{ n }}</strong></div>
+    {% endfor %}
+  </section>
+  <section class="tile desk-manage">
+    <h2>Управление</h2>
+    <a class="row" href="{{ url_for('desk.users') }}"><span>{{ icon('people') }} Пользователи</span><small>{{ totals.active }} активных {{ icon('next',14) }}</small></a>
+    {% if g.user.role=='superadmin' %}
+      <a class="row" href="{{ url_for('desk.data_overview') }}"><span>{{ icon('data') }} Данные проекта</span><small>Таблицы и копии {{ icon('next',14) }}</small></a>
+      <a class="row" href="{{ url_for('desk.audit') }}"><span>{{ icon('clock') }} Журнал действий</span>{{ icon('next',14) }}</a>
+    {% else %}
+      <a class="row" href="{{ url_for('desk.reports',status='new',assignee='unassigned') }}"><span>{{ icon('flag') }} Жалобы без исполнителя</span>{{ icon('next',14) }}</a>
+      <a class="row" href="{{ url_for('desk.domains') }}"><span>{{ icon('link') }} Повторные домены</span>{{ icon('next',14) }}</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

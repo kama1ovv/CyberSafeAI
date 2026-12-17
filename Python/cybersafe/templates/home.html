@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% from 'review.html' import review %}
+{% block title %}{{ 'Аналитика' if analytics else 'Обзор' }} · CyberSafe AI{% endblock %}
+{% block content %}
+{% set guided = home_tour == 'guide' or show_intro %}
+{% if guided %}
+  {% from 'tour.html' import coach %}
+  {{ coach(1, 'Откройте сканер', 'На обзоре собраны результаты проверок. Чтобы разобрать новое сообщение, нажмите «Проверить» рядом с заголовком.', hidden=show_intro) }}
+{% endif %}
+{% if tour_step == 'analytics' %}
+  {% from 'tour.html' import coach %}
+  {% if period == 'month' %}
+    {{ coach(8, 'Сравните проверки за месяц', 'За 30 дней в вашем профиле проверок — ' ~ totals.total ~ ', с высоким риском — ' ~ totals.high ~ '. ' ~ ('После первой сохранённой проверки появится график. ' if not totals.total else 'На графике две линии — все проверки и проверки с риском. ') ~ 'Нажмите на кольцо рейтинга, чтобы перейти к плану защиты.') }}
+  {% else %}
+    {{ coach(8, 'Измените период на графике', 'Здесь отображаются ваши реальные данные. Учебные примеры в статистику не входят. Выберите «30 дней», чтобы увидеть сводку за месяц.') }}
+  {% endif %}
+{% endif %}
+<header class="row headline">
+  <h1>{{ 'Аналитика' if analytics else ('Обзор' if g.options.hide_identity else 'Привет, ' ~ g.user.name ~ '!') }}</h1>
+  <div class="actions">
+    <a href="{{ url_for('main.notifications') }}" class="round" aria-label="Уведомления">{{ icon('bell',20) }}{% if g.user.show_notification_badge and unread_notification_count() %}<i></i>{% endif %}</a>
+    <a class="button" {% if guided %}data-tour-target data-guide-url="{{ url_for('main.check', tour='choose') }}"{% endif %} href="{{ url_for('main.check',kind=none if kind=='all' else kind) }}">{{ icon('plus') }} Проверить</a>
+  </div>
+</header>
+<div class="row">
+  <nav class="filters actions" aria-label="Фильтр проверок">
+    {% for value,label in filters.items() %}<a href="{{ url_for(request.endpoint,filter=value,period=period if analytics else none,tour=tour_step or none) }}"{% if kind==value %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% if analytics %}<a class="button secondary compact" href="{{ url_for('main.demo') }}">{{ icon('spark') }} Демонстрация ИИ</a>{% endif %}
+  <span class="muted small">{{ today.strftime('%d.%m.%Y') }} · UTC</span>
+</div>
+{% if not g.user.email_verified_at %}<a class="account-notice" href="{{ url_for('main.account',_anchor='email-confirmation') }}">Подтвердите почту для восстановления пароля →</a>{% endif %}
+{% if analytics %}<nav class="filters actions" aria-label="Период">{% for key,title in periods.items() %}<a href="{{ url_for('main.analytics',filter=kind,period=key,tour=tour_step or none) }}"
+  {% if tour_step and key=='month' and period!='month' %} data-tour-target data-continue{% endif %} {% if period==key %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}</nav>{% endif %}
+<div class="bento">
+  <section class="tile overall">
+    <div class="row"><h2>Общая защита</h2>{{ icon('shield',22) }}</div>
+    <svg class="contour" viewBox="0 0 200 170" aria-hidden="true">
+      {% for i in range(18) %}<rect transform="rotate({{ -36+i*3 }} 110 85)" x="{{ 73-i*4 }}" y="{{ 48-i*4 }}" width="{{ 74+i*8 }}" height="{{ 74+i*8 }}" rx="{{ 22+i }}" fill="none" stroke="currentColor" stroke-width=".9"/>{% endfor %}
+    </svg>
+    <div class="big-stat"><strong>{{ totals.total }}</strong><span>{{ "За период" if analytics else "Всего проверок" }}</span></div>
+    <div class="counters">
+      {% for val,label in [(totals.links,'Ссылки'),(totals.high,'Высокий риск'),(totals.archived,'Архив')] %}
+      <div><strong>{{ val }}</strong><span>{{ label }}</span></div>{% endfor %}
+    </div>
+  </section>
+  <section class="tile chart">
+    <div class="row"><h2>Активность · {{ periods[period] }}</h2><a href="{{ url_for('main.analytics',filter=kind,period=period) }}" aria-label="Аналитика">{{ icon('arrow') }}</a></div>
+    <div class="legend"><span>Проверки</span><span>С риском</span></div>
+    <div class="graph">
+      <svg viewBox="0 0 308 132" preserveAspectRatio="none" role="img" aria-label="Число проверок за выбранный период">
+        <defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".14"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+        {% for y in [14,66,118] %}<line x1="10" x2="298" y1="{{ y }}" y2="{{ y }}" stroke="var(--line)" stroke-dasharray="4 4"/>{% endfor %}
+        <path d="{{ checks.path }} L298 118 H10 Z" fill="url(#fade)"/>
+        {% for curve in [checks, risks] %}<path class="series s{{ loop.index }}" d="{{ curve.path }}" vector-effect="non-scaling-stroke"/>
+          {% for x,y in curve.points %}<circle cx="{{ x }}" cy="{{ y }}" r="3.2" fill="var(--paper)" stroke="{{ 'currentColor' if curve==checks else 'var(--muted)' }}" stroke-width="1.6"><title>{{ days[loop.index0][0] }} · {{ days[loop.index0][2] }} проверок, с риском {{ days[loop.index0][3] }}</title></circle>{% endfor %}
+        {% endfor %}
+      </svg>
+      <span class="axis">{{ maximum }}</span>
+      {% if not days|sum(attribute=2) %}<span class="no-data">Нет проверок за период</span>{% endif %}
+    </div>
+    <div class="days days-{{ period }}">{% for date,day,n,r in days %}<span title="{{ date }} · {{ n }} проверок, с риском {{ r }}">{{ day }}</span>{% endfor %}</div>
+  </section>
+  <section class="tile score">
+    <div class="row"><h2>Рейтинг защиты</h2><a href="{{ url_for('main.learning', section='plan', tour='plan' if tour_step else none) }}" aria-label="План защиты">{{ icon('arrow') }}</a></div>
+    <a class="ring" href="{{ url_for('main.learning',section='plan',tour='plan' if tour_step else none) }}" title="План защиты и тесты" {% if tour_step and period=='month' %}data-tour-target data-continue{% endif %}>
+      <svg viewBox="0 0 120 120" aria-hidden="true" fill="none">
+        <circle cx="60" cy="60" r="56" stroke="var(--line)" stroke-width="4" pathLength="100" stroke-dasharray=".35 1.65"/>
+        <circle cx="60" cy="60" r="47" stroke="var(--line)" stroke-width="8"/>
+        <circle cx="60" cy="60" r="47" stroke="currentColor" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ rating }} 100" transform="rotate(-90 60 60)"/>
+      </svg>
+      <span><strong>{{ rating }}</strong>из 100</span>
+    </a>
+    <a href="{{ url_for('main.share_summary',filter=kind,period=period) }}" class="button secondary compact">{{ icon('download',16) }} Сохранить или отправить</a>
+  </section>
+  {% if not analytics %}
+  <section class="tile alerts">
+    <div class="row"><h2>Требуют внимания <span class="badge">{{ totals.active }}</span></h2><a href="{{ url_for('main.history') }}">История {{ icon('arrow',15) }}</a></div>
+    <div class="alert-list">
+    {% for item in alerts %}
+      <article class="alert-row">
+        <span class="round">{{ icon('link' if item.kind=='link' else 'message' if item.kind in ('sms','screenshot') else 'alert') }}</span>
+        <a href="{{ url_for('main.check_detail',id=item.id) }}"><strong>{{ item.display }}</strong><small>{{ kind_labels[item.kind] }} · {{ item.created_at.strftime('%d.%m, %H:%M') }}</small></a>
+        <span class="badge {{ item.severity }}">{{ severity_labels[item.severity] }} риск</span>
+        {{ review(item, 'home', kind) }}
+      </article>
+    {% else %}
+      <div class="empty">{{ icon('shield',36) }}<strong>Нет активных предупреждений</strong><span>Здесь появятся проверки со средним и высоким риском.</span></div>
+    {% endfor %}
+    </div>
+  </section>
+  <section class="tile quarantine">
+    <div class="row"><h2>Архив</h2><a href="{{ url_for('main.archive') }}" aria-label="Открыть архив">{{ icon('arrow') }}</a></div>
+    <a class="fan" href="{{ url_for('main.archive') }}">
+      {% for i in [2,1,0] %}<span class="sheet sheet-{{ i }}"><span class="row">{{ icon('box',20) }}<small>{{ stack[i].created_at.strftime('%d.%m') if stack|length > i else '· · ·' }}</small></span>
+        <strong>{{ stack[i].display if stack|length > i else ('Архив пуст' if not i else '') }}</strong></span>{% endfor %}
+    </a>
+    <p class="muted small">{{ 'В архиве · ' ~ totals.archived if stack else 'Добавляйте записи из меню проверки' }}</p>
+  </section>
+  {% endif %}
+</div>
+<section class="tile results">
+  <div class="row"><h2>{{ ('Проверки по месяцам' if period=='year' else 'Проверки по дням') if analytics else 'Последние проверки' }}</h2><a href="{{ url_for('main.history') }}">Вся история {{ icon('arrow',15) }}</a></div>
+  {% if analytics %}
+  <table><thead><tr><th>Дата UTC</th><th>Проверок</th><th>Средний и высокий риск</th></tr></thead><tbody>
+  {% for date,day,n,r in days|reverse %}<tr><td>{{ date.strftime('%m.%Y') if period=='year' else date.strftime('%d.%m.%Y') }}</td><td>{{ n }}</td><td>{{ r }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}
+  {% for item in recent %}
+    <a class="recent" href="{{ url_for('main.check_detail',id=item.id) }}"><strong>{{ item.display }}</strong><span>{{ kind_labels[item.kind] }}</span>
+      <span class="badge {{ item.severity }}">{{ severity_labels[item.severity] }} риск</span><small>{{ item.created_at.strftime('%d.%m, %H:%M') }}</small>{{ icon('arrow',16) }}</a>
+  {% else %}<p class="muted">В истории пока нет проверок. <a href="{{ url_for('main.check') }}">Начать проверку</a></p>{% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

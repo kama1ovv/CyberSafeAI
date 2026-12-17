@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from 'password_fields.html' import password_fields %}
+{% block title %}Восстановление пароля · CyberSafe AI{% endblock %}
+{% block content %}
+<h1>Восстановление пароля</h1>
+<form class="card stack" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="field">Логин или почта <input name="identity" value="{{ identity }}" maxlength="254" autocomplete="username" required></label>
+  <p class="muted">Код придёт на почту, которую вы подтвердили. Код действует 10 минут.</p>
+  <div class="actions"><button name="action" value="send" data-cooldown="{{ cooldown }}">Отправить код</button><a href="{{ url_for('auth.login') }}">Ко входу</a></div>
+</form>
+{% if stage == 'code' %}
+<form class="card stack" method="post">
+  <h2>Код из письма</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="identity" value="{{ identity }}">
+  <label class="field">Шестизначный код <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus></label>
+  {{ password_fields('Новый пароль') }}
+  <div><button name="action" value="reset">Изменить пароль</button></div>
+</form>
+{% endif %}
+{% endblock %}

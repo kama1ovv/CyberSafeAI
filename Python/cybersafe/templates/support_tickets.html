@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from 'support_pages.html' import pagination %}
+{% block title %}Техническая поддержка{% endblock %}
+{% block content %}
+  <div class="row"><h1>Техническая поддержка</h1><a class="button" href="{{ url_for('chat.index') }}">Чат поддержки</a></div>
+  
+  <div class="stack">
+    <details class="card"{% if request.method == 'POST' or subject %} open{% endif %}>
+      <summary>Новое обращение</summary>
+      <form method="post" action="{{ url_for('desk.tickets') }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">Тема <input name="subject" value="{{ subject }}" maxlength="150" required></label>
+        <label class="field">Сообщение <textarea name="body" rows="4" maxlength="5000" required>{{ body }}</textarea></label>
+        <div><button type="submit">Отправить обращение</button></div>
+      </form>
+    </details>
+
+    <section class="card stack" aria-labelledby="tickets-title">
+      <h2 id="tickets-title">{% if staff %}Очередь обращений{% else %}Мои обращения{% endif %}</h2>
+      <form method="get" action="{{ url_for('desk.tickets') }}" class="actions">
+        <label>Статус
+          <select name="status">
+            <option value="">Все статусы</option>
+            {% for value, label in statuses.items() %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="secondary">Фильтровать</button>
+      </form>
+      {% if page.items %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Тема</th>{% if staff %}<th scope="col">Пользователь</th>{% endif %}<th scope="col">Статус</th><th scope="col">Обновлено</th></tr></thead>
+            <tbody>
+              {% for item in page.items %}
+                <tr>
+                  <td><a href="{{ url_for('desk.ticket', ticket_id=item.id) }}">№{{ item.id }} {{ item.subject }}</a></td>
+                  {% if staff %}<td>{{ owners[item.user_id].name }}</td>{% endif %}
+                  <td><span class="badge">{{ statuses[item.status] }}</span></td>
+                  <td>{{ item.updated_at|datetime_ru }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {{ pagination(page, 'desk.tickets', {'status': status}) }}
+      {% else %}
+        <p class="muted">Обращений по этому фильтру пока нет.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

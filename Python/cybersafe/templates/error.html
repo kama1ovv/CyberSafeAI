@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Ошибка {{ code }} · CyberSafe AI{% endblock %}
+{% block content %}
+<section class="card stack">
+  <h1>Ошибка {{ code }}</h1>
+  <p>{{ message }}</p>
+  <div class="actions"><a href="{{ url_for('main.home') }}">На главную</a></div>
+</section>
+{% endblock %}

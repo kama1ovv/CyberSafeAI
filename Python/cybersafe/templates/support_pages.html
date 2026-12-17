@@ -1,0 +1,9 @@
+{% macro pagination(page, endpoint, params) %}
+{% if page.has_prev or page.has_next %}
+  <nav class="actions" aria-label="Страницы">
+    {% if page.has_prev %}<a class="button secondary" href="{{ url_for(endpoint, page=page.prev_num, **params) }}">Назад</a>{% endif %}
+    <span class="muted">Страница {{ page.page }} из {{ page.pages }}</span>
+    {% if page.has_next %}<a class="button secondary" href="{{ url_for(endpoint, page=page.next_num, **params) }}">Далее</a>{% endif %}
+  </nav>
+{% endif %}
+{% endmacro %}

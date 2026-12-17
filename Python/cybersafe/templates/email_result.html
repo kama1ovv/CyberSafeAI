@@ -1,0 +1,39 @@
+{% extends "email_message.html" %}
+{% block category %}Сканер{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block preview %}Оценка риска, найденные признаки и рекомендации по вашей проверке.{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 22px;color:#52525b;font-size:14px;line-height:21px">{{ kind_labels[record.kind] }} · {{ record.created_at|datetime_ru }}</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr><td class="inverse" bgcolor="#18181b" style="padding:22px;border-radius:18px;color:#ffffff">
+    <p class="inverse-sub" style="margin:0 0 6px;font-size:13px;line-height:18px;color:#d4d4d8">Итоговая оценка</p>
+    <strong style="font-size:25px;line-height:32px">{{ severity_labels[ranking.level] }} риск</strong>
+    {% if record.score is not none %}<p style="margin:6px 0 0;font-size:15px">Баллы по правилам — {{ record.score }} из 10</p>{% endif %}
+  </td></tr>
+</table>
+<h2 style="font-size:19px;line-height:25px;margin:24px 0 8px">Признаки</h2>
+{% for line in record.findings %}<p style="margin:6px 0;font-size:15px;line-height:22px">{{ line }}</p>{% endfor %}
+{% if record.local_ai %}
+<h2 style="font-size:19px;line-height:25px;margin:24px 0 8px">Локальный ИИ · {{ record.local_ai.score }} из 100</h2>
+<p style="margin:6px 0">{{ record.local_ai.label }}</p>
+{% for driver in record.local_ai.get("drivers",[]) %}<p style="margin:6px 0;font-size:15px;line-height:22px">• &nbsp;{{ driver }}</p>{% endfor %}
+<p class="muted" style="margin:8px 0 0;color:#52525b;font-size:14px;line-height:21px">{{ record.local_ai.explanation }}</p>
+{% endif %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+  <tr><td height="22" style="font-size:1px;line-height:22px">&nbsp;</td></tr>
+  <tr><td class="tint ink" bgcolor="#f2f2f4" style="padding:20px;border-radius:18px;color:#18181b">
+    <p class="muted" style="margin:0 0 6px;font-size:13px;line-height:18px;color:#52525b">Рекомендация при исходных весах</p>
+    <strong style="font-size:18px;line-height:24px">{{ ranking.options[0].label }}</strong>
+    <p style="margin:8px 0 0;font-size:15px;line-height:22px">{{ ranking.options[0].reason }}</p>
+  </td></tr>
+</table>
+<h2 style="font-size:19px;line-height:25px;margin:24px 0 8px">Метод взвешенной суммы</h2>
+<p class="muted" style="margin:0 0 14px;color:#52525b;font-size:14px;line-height:21px">{% for c in ranking.criteria %}{{ c.label }} — {{ c.weight }}%{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+<table width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;line-height:21px;color:inherit">
+  {% for option in ranking.options %}
+  <tr><td class="line" style="border-top:1px solid #e4e4e7;padding:10px 8px 10px 0">{{ option.label }}</td>
+    <td class="line" align="right" style="border-top:1px solid #e4e4e7;padding:10px 0;white-space:nowrap"><b>{{ '%.2f'|format(option.score)|replace('.',',') }}</b> из 5</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
+{% block footer %}Результат отправлен из истории проверок CyberSafe AI.{% endblock %}

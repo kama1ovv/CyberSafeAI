@@ -1,0 +1,2 @@
+9f68b8ed9e478c508e2111a3c49338798d198e2a0ecc016274d2359dabf5c6cf  CyberSafeAI-Setup.msi
+5cd689874cc7cd679d9b78502fbad24210cf8ed9c63c3afd6d4e99440309929c  CyberSafeAI-Portable-x64.zip

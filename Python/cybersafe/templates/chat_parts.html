@@ -1,0 +1,24 @@
+{% macro bubble(message, name, own) %}
+<article data-message="{{ message.id }}" class="bubble{% if own %} mine{% endif %}">
+  <div class="row"><strong>{{ name }}</strong><small>{{ message.created_at.strftime('%H:%M') }} UTC</small></div>
+  <p class="pre-wrap">{{ message.body }}</p>
+</article>
+{% endmacro %}
+
+{% macro composer(operator=false, bot=false) %}
+<form class="composer stack" method="post" data-chat-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="reply">
+  <div class="actions" aria-label="Быстрые ответы">
+  {% set replies = ('Здравствуйте! Я подключился к чату. Сейчас прочитаю переписку.', 'Уточните, на каком шаге возникла проблема. Не присылайте пароли и коды.', 'Удалось решить вопрос?') if operator else ('Как проверить ссылку?', 'Не приходит код', 'Мне пишет мошенник') %}
+  {% for phrase in replies %}
+    <button type="button" class="secondary compact" data-phrase="{{ phrase }}" title="{{ phrase }}">{{ ('Приветствие','Уточнить детали','Проверить решение')[loop.index0] if operator else phrase }}</button>
+  {% endfor %}
+  </div>
+  <div class="write-row">
+    <textarea aria-label="Сообщение" name="body" rows="2" placeholder="Напишите сообщение…" maxlength="{{ 1500 if bot else 5000 }}" required></textarea>
+    <button type="submit">Отправить</button>
+  </div>
+  <small class="muted" data-chat-status aria-live="polite">Быстрый ответ можно отредактировать перед отправкой.</small>
+</form>
+{% endmacro %}

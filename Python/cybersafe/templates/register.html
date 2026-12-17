@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% from 'password_fields.html' import password_fields %}
+{% block title %}Регистрация · CyberSafe AI{% endblock %}
+{% block content %}
+<h1>Регистрация</h1>
+<section class="card stack">
+  <div class="row"><h2>{{ 'Подтвердите почту' if recipient else 'Ваша почта' }}</h2><span class="badge">{{ 2 if recipient else 1 }} / 2</span></div>
+  {% if recipient %}
+    <form method="post" class="row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <strong>{{ recipient }}</strong>
+      <button class="secondary compact" name="action" value="edit">Изменить</button>
+    </form>
+  {% endif %}
+  <form method="post" class="stack" data-send>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="send">
+    {% if recipient %}<input type="hidden" name="email" value="{{ recipient }}">
+    {% else %}
+      <label class="field">Адрес электронной почты <input type="email" name="email" value="{{ fields.email }}" maxlength="254" autocomplete="email" placeholder="name@example.com" required autofocus></label>
+      <p class="muted">Отправим шестизначный код. Он действует 10 минут.</p>
+    {% endif %}
+    <button data-cooldown="{{ cooldown }}" class="{{ 'secondary' if recipient }}">{{ 'Отправить повторно' if recipient else 'Отправить код' }}</button>
+  </form>
+  {% if recipient %}
+  <form class="stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">Код из письма · действует 10 минут
+      <input class="otp" name="code" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required autofocus>
+    </label>
+    <label class="field">Имя <input name="name" value="{{ fields.name }}" minlength="2" maxlength="80" autocomplete="name" required></label>
+    <label class="field">Логин <input name="username" value="{{ fields.username }}" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" autocomplete="username" spellcheck="false" required>
+    <small class="muted">3–32 символа. Начните с латинской буквы. Можно использовать цифры и _.</small>
+  </label>
+    {{ password_fields() }}
+    <button name="action" value="create">Создать профиль</button>
+  </form>
+  {% endif %}
+  <a href="{{ url_for('auth.login') }}">Ко входу</a>
+</section>
+{% endblock %}

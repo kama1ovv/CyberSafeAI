@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}{{ title }} · CyberSafe AI{% endblock %}
+{% block content %}
+<header class="row"><h1>{{ title }}</h1><a class="button secondary" href="{{ back }}">{{ icon('back') }} Назад</a></header>
+<div class="export-grid">
+  <section class="card stack"><h2>Предпросмотр</h2><p class="pre-wrap">{{ preview }}</p></section>
+  <div class="stack">
+    <form method="get" class="card stack">
+      <h2>Сохранить на устройстве</h2>
+      {% if selection %}<input type="hidden" name="filter" value="{{ selection }}">{% endif %}
+      {% if request.args.get('period') %}<input type="hidden" name="period" value="{{ request.args.period }}">{% endif %}
+      <label class="field">Формат<select name="format"><option value="pdf">Документ · PDF</option><option value="xlsx">Таблица · Excel</option><option value="txt">Текст · TXT</option><option value="html">Страница · HTML</option></select></label>
+      <div><button class="secondary">{{ icon('download') }} Сохранить результат</button></div>
+    </form>
+    <form method="post" class="card stack" data-send-report>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>Отправить на почту</h2>
+      <label class="field">Адрес получателя<input type="email" name="email" required value="{{ g.user.email }}" maxlength="254" autocomplete="email"></label>
+      <small>Текст из предпросмотра можно отправить только на подтверждённую почту этого профиля.</small>
+      {% if not g.user.email_verified_at %}<a href="{{ url_for('main.account') }}">Подтвердить почту</a>
+      {% elif not mail_ready %}<p>Сервис отправки пока не настроен.</p>
+      {% else %}<div><button>{{ icon('mail') }} Отправить отчёт</button></div>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

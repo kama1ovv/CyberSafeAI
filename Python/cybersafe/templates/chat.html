@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from 'chat_parts.html' import bubble, composer %}
+{% block title %}Чат поддержки · CyberSafe AI{% endblock %}
+{% block content %}
+{% if tour_step %}
+{% from 'tour.html' import coach %}
+{{ coach(10, 'Задайте вопрос поддержке', 'Выберите быстрый вопрос, затем нажмите «Отправить». Ответ в этом примере подготовлен заранее. Сообщение останется на экране и не уйдёт сотруднику или внешнему ИИ.') }}
+<section class="card stack chat-card" data-practice-chat>
+  <div class="row"><h2>Чат поддержки</h2><span class="badge">Тренировка</span></div>
+  <div class="conversation" role="log" aria-label="Учебная переписка">
+    <article class="bubble"><strong>Помощник</strong><p>Здравствуйте! Чем помочь?</p></article>
+    <article class="bubble mine" hidden><strong>Вы</strong><p></p></article>
+    <article class="bubble" hidden><strong>Помощник</strong><p></p></article>
+  </div>
+  <div class="composer stack">
+    <div class="actions" aria-label="Быстрые ответы">
+      {% for question, answer in [
+        ('Как проверить ссылку?', 'Откройте «Проверка» → «Ссылка», вставьте адрес и нажмите «Проверить». Открывать сайт не нужно.'),
+        ('Не приходит код', 'Проверьте адрес и папку «Спам». Когда закончится отсчёт, нажмите «Отправить повторно».'),
+        ('Мне пишет мошенник', 'Не отправляйте деньги и коды. Сохраните переписку и проверьте её скриншот в разделе «Мессенджеры».')
+      ] %}
+      <button type="button" class="secondary compact" data-practice-answer="{{ answer }}"{% if loop.first %} data-tour-target{% endif %}>{{ question }}</button>
+      {% endfor %}
+    </div>
+    <div class="write-row">
+      <textarea aria-label="Учебное сообщение" rows="2" readonly placeholder="Выберите вопрос выше"></textarea>
+      <button type="button" data-trial-send disabled>Отправить</button>
+    </div>
+  </div>
+</section>
+<section class="card guide guide-done" data-complete hidden>
+  <div class="actions">{{ icon('shield',28) }} <h2 tabindex="-1">Обучение пройдено</h2></div>
+  <p>В настоящем чате после двух вопросов к ИИ можно позвать сотрудника. Никому не сообщайте пароли и коды из писем.</p>
+  <p>История, план защиты и переписка не изменились. Заново пройти маршрут можно в разделе «Ещё» → «Обучение и тесты».</p>
+  <div class="actions">
+    <a class="button" data-end href="{{ url_for('main.home') }}">К обзору</a>
+    <a class="button secondary" data-end href="{{ url_for('main.check') }}">Проверить материал</a>
+    <a class="button secondary" data-end href="{{ url_for('main.learning',section='plan') }}">Мой план защиты</a>
+  </div>
+</section>
+{% else %}
+<div class="row"><h1>Чат поддержки</h1><a class="button secondary" href="{{ url_for('desk.tickets') }}">{{ 'Очередь обращений' if g.user.role in ('admin','superadmin') else 'Все обращения' }}</a></div>
+<section class="card stack chat-card" data-chat-user="{{ g.user.id }}">
+  <div class="row"><h2>Помощник CyberSafe AI</h2><span class="badge">{{ provider if enabled else 'ИИ отключён' }}</span></div>
+  <div class="conversation" data-log role="log" aria-label="Переписка">
+    <article class="bubble"><strong>Помощник</strong><p>Здравствуйте! Помогу разобраться с проверкой или настройками. Что случилось?</p></article>
+    {% for m in messages %}{{ bubble(m, 'Вы' if m.sender == 'person' else ('CyberSafe AI' if m.sender == 'ai' else 'Сервис'), m.sender == 'person') }}{% endfor %}
+  </div>
+  {% if messages and ready %}
+  <form method="post" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button name="action" value="handoff">Позвать сотрудника</button>
+    <small class="muted">Сотрудники увидят переписку и продолжат этот чат.</small>
+  </form>
+  {% endif %}
+  <p class="muted small chat-privacy">{% if enabled %}Последние сообщения получит {{ provider }}. После двух вопросов можно позвать сотрудника.{% else %}Напишите вопрос, чтобы передать его сотруднику.{% endif %} Не отправляйте пароли, коды и личные данные.</p>
+  {{ composer(false, true) }}
+</section>
+{% endif %}
+{% endblock %}

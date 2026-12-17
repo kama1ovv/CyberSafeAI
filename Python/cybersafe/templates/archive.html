@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% from 'review.html' import archive_button %}
+{% from 'support_pages.html' import pagination %}
+{% from 'icons.html' import icon %}
+{% block title %}Архив · CyberSafe AI{% endblock %}
+{% block content %}
+{% if tour_step %}
+  {% from 'tour.html' import coach %}
+  {% call coach(7, 'Верните проверку из архива', 'Архив помогает убрать проверку из общего списка, сохранив результат. Нажмите «Вернуть в историю» на карточке письма.') %}
+    <div hidden data-restored role="status">
+      <p>Готово! Учебная запись вернулась в историю. Посмотрим, как меняется количество проверок со временем.</p>
+      <a class="button compact" data-continue href="{{ url_for('main.analytics',tour='analytics') }}">Открыть аналитику {{ icon('arrow') }}</a>
+    </div>
+  {% endcall %}
+{% endif %}
+<header class="row">
+  <h1>Архив <span class="badge">{{ page.total }}</span></h1>
+  {% if tour_step %}<span class="badge">Учебная запись</span>{% else %}<a class="button secondary" href="{{ url_for('main.history') }}">{{ icon('clock') }} История</a>{% endif %}
+</header>
+{% set params = dict(q=query or none, favorite='1' if favorites else none, risk=request.args.get('risk') or none,
+      kind=request.args.get('kind') or none, sort=request.args.get('sort') or none) %}
+{% if not tour_step %}{% include 'record_filters.html' %}{% endif %}
+<section class="tile directory">
+{% for r in page.items %}
+  <article class="archive-entry row">
+    <div>
+      <small>{{ kind_labels[r.kind] }} · {{ r.created_at|datetime_ru }}{% if r.favorite %} · В избранном{% endif %}</small>
+      <h2>{% if tour_step %}{{ r.display }}{% else %}<a href="{{ url_for('main.check_detail',id=r.id) }}">{{ r.display }}</a>{% endif %}</h2>
+      {% if r.note %}<p class="muted small">{{ r.note|truncate(110) }}</p>{% endif %}
+    </div>
+    <div class="actions"><span class="badge {{ r.severity }}">{{ severity_labels[r.severity] }} риск</span>
+      {{ archive_button(r, 'archive', query, favorites) }}
+    </div>
+  </article>
+{% else %}
+  <div class="empty">{{ icon('box',36) }}
+    {% if request.args %}<strong>Ничего не найдено</strong><a href="{{ url_for('main.archive') }}">Показать весь архив</a>
+    {% else %}<strong>Архив пуст</strong><span>В истории нажмите «В архив» рядом с нужной проверкой.</span><a href="{{ url_for('main.history') }}">Открыть историю</a>{% endif %}
+  </div>
+{% endfor %}
+</section>
+{{ pagination(page, 'main.archive', params) }}
+{% endblock %}

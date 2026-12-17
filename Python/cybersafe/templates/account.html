@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% from 'password_fields.html' import password_fields %}
+{% block title %}{{ sections[section][0] }} · Настройки · CyberSafe AI{% endblock %}
+{% from 'ui.html' import portrait %}
+{% from 'icons.html' import icon %}
+{% macro toggle(name, label, description, value) %}
+<label class="switch-setting">
+  <span>{{ label }}<small>{{ description }}</small></span>
+  <input type="checkbox" role="switch" name="{{ name }}" value="1"{% if value %} checked{% endif %}>
+</label>
+{% endmacro %}
+{% block content %}
+<div class="row desk-heading"><div><small class="muted">Настройки</small><h1>{{ sections[section][0] }}</h1></div>
+  {% if section=='profile' %}<a class="button secondary" href="{{ url_for('main.sessions') }}">{{ icon('clock') }} Мои сеансы</a>{% endif %}
+</div>
+{% if section == 'profile' %}
+<section class="tile profile-overview">
+  <div class="profile-summary">
+    {{ portrait(g.user,g.options) }}
+    <div><h2>{{ g.user.name }}</h2><p>{{ role_labels[g.user.role] }}</p><small>С вами с {{ g.user.created_at.strftime('%d.%m.%Y') }}</small></div>
+  </div>
+  <div class="profile-numbers">
+    {% for value,label,href in [(profile_stats.total,'Проверки',url_for('main.history')),(profile_stats.stars,'Избранное',url_for('main.history',favorite=1)),(profile_stats.sessions,'Сеансы',url_for('main.sessions'))] %}
+    <a href="{{ href }}"><strong>{{ value }}</strong>{{ label }}</a>
+    {% endfor %}
+  </div>
+  <details class="photo-editor">
+    <summary>{{ 'Изменить фото' if g.options.avatar_version else 'Добавить фото' }}</summary>
+    <form class="stack" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">Фото профиля
+        <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required>
+        <small>JPG, PNG или WebP до 3 МБ. Приложение обрежет фото по центру. Фото видно только в вашем профиле и меню.</small>
+      </label>
+      <div class="actions">
+        <button name="action" value="avatar">Сохранить фото</button>
+        {% if g.options.avatar_version %}<button class="secondary" name="action" value="remove_avatar" formnovalidate>Удалить фото</button>{% endif %}
+      </div>
+    </form>
+  </details>
+</section>
+<div class="grid profile-fields">
+  <section class="card stack">
+    <h2>Личные данные</h2>
+    <p class="row"><span class="muted">Имя</span> {{ g.user.name }}</p>
+    <p class="row"><span class="muted">Логин</span> {{ g.user.username or 'Не задан' }}</p>
+    <details class="edit-profile">
+      <summary class="button secondary">Редактировать профиль</summary>
+      <form class="stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="profile">
+    <label class="field">Имя <input name="name" value="{{ g.user.name }}" minlength="2" maxlength="80" required></label>
+    <label class="field">Логин <input name="username" value="{{ g.user.username or '' }}" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" autocomplete="username" spellcheck="false" required>
+      <small class="muted">От 3 до 32 символов, начиная с латинской буквы.</small></label>
+        <div><button>Сохранить данные</button></div>
+      </form>
+    </details>
+  </section>
+  <section class="card stack" id="email-confirmation">
+    <h2>{{ 'Адрес электронной почты' if g.user.email_verified_at else 'Подтверждение почты' }}</h2>
+    {% if g.user.email_verified_at %}
+      <p><span class="badge low">Подтверждена</span> {{ g.user.email }}</p>
+    {% else %}
+      <p><span class="badge medium">Ожидает подтверждения</span></p>
+      <p class="muted">{{ g.user.email }}. После подтверждения на этот адрес можно будет получить код для сброса пароля.</p>
+      {% if mail_ready %}
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="secondary" data-cooldown="{{ verify_cooldown }}" name="action" value="send_confirmation">Отправить код</button>
+        </form>
+        <form class="stack" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field">Код из письма
+            <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+          </label>
+          <div><button name="action" value="confirm_email">Подтвердить почту</button></div>
+        </form>
+      {% else %}<p class="muted">Отправка писем ожидает настройки почтового сервиса.</p>{% endif %}
+    {% endif %}
+    {% if mail_ready %}
+    <details id="change-email" {% if recipient %}open{% endif %}>
+      <summary>Смена почты</summary>
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">Новая почта <input name="email" type="email" maxlength="254" value="{{ recipient }}" required></label>
+        <label class="field">Пароль аккаунта <input name="current_password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <button name="action" value="change_email" data-cooldown="{{ cooldown }}">Отправить код</button>
+      </form>
+      {% if recipient %}
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">Код из письма на {{ recipient }}
+          <input class="otp" name="code" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" inputmode="numeric" required>
+        </label>
+        <p class="muted">После смены почты остальные сеансы завершатся.</p>
+        <button name="action" value="apply_email">Подтвердить смену</button>
+      </form>
+      {% endif %}
+    </details>
+    {% endif %}
+  </section>
+</div>
+{% elif section == 'appearance' %}
+<form class="card stack" method="post" action="{{ url_for('main.account_theme') }}" data-theme-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2 id="theme-heading">Тема приложения</h2>
+  <p class="muted">Системная тема меняется вместе с темой устройства.</p>
+  <div class="theme-options" role="group" aria-labelledby="theme-heading">
+    {% for value, label in themes.items() %}
+      <button class="theme-option" type="submit" name="theme" value="{{ value }}"
+        aria-pressed="{{ 'true' if g.user.theme == value else 'false' }}">
+        <span class="theme-preview {{ value }}" aria-hidden="true"></span>
+        {{ label }}
+      </button>
+    {% endfor %}
+  </div>
+  <p class="theme-status" data-theme-status aria-live="polite"></p>
+</form>
+<form class="card stack" method="post">
+  <h2>Размер и плотность</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="layout">
+  <div class="grid">
+    <label class="field">Размер текста
+      <select name="text_size">
+      {% for value, label in text_sizes.items() %}
+        <option value="{{ value }}"{% if g.user.text_size == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <label class="field">Плотность интерфейса
+      <select name="density">
+      {% for value, label in densities.items() %}
+        <option value="{{ value }}"{% if g.user.density == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div><button>Сохранить оформление</button></div>
+</form>
+{% elif section == 'application' %}
+<form class="card stack" method="post">
+  <h2>При запуске</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="preferences">
+  <input type="hidden" name="startup_only" value="1">
+  <label class="field">Стартовый экран
+    <select name="start_page" aria-describedby="start-page-hint">
+    {% for value, label in start_pages.items() %}
+      <option value="{{ value }}"{% if g.user.start_page == value or (g.user.start_page=="quarantine" and value=="archive") %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+    </select>
+    <small class="muted" id="start-page-hint">Этот раздел откроется после следующего входа.</small>
+  </label>
+  <div><button>Сохранить стартовый экран</button></div>
+</form>
+<form class="card stack" method="post">
+  <h2 id="interface">Интерфейс</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="interface">
+  {{ toggle('hide_chat','Скрывать кнопку чата','Поддержка останется в боковом меню.',g.options.hide_chat) }}
+  {{ toggle('hide_identity','Скрывать подпись профиля','Имя, логин и фото исчезнут из бокового меню, имя из приветствия. Страница профиля останется без изменений.',g.options.hide_identity) }}
+  {{ toggle('reduce_motion','Меньше движения','Убрать анимации и наклоны карточек. Учитываются и настройки системы.',g.options.reduce_motion) }}
+  <div class="sound-control stack">
+    <div class="row"><label for="sound-volume"><b>Звуки приложения</b></label><output for="sound-volume" id="volume-label">{{ g.options.sound_volume }}%</output></div>
+    <input type="range" min="0" max="100" step="1" name="sound_volume" id="sound-volume" value="{{ g.options.sound_volume }}">
+    <small>Проверки, сохранение, поддержка и обучение. Установите 0%, чтобы отключить все звуки.</small>
+    <div class="actions">
+      <button type="button" class="secondary compact" data-listen="success">{{ icon('audio',16) }} Готово</button>
+      <button type="button" class="secondary compact" data-listen="warning">{{ icon('alert',16) }} Внимание</button>
+      <button type="button" class="secondary compact" data-listen="reply">{{ icon('message',16) }} Ответ</button>
+    </div>
+    <small role="status" data-audio-status>Нажмите на название сигнала, чтобы послушать.</small>
+  </div>
+  <div><button>Сохранить интерфейс</button></div>
+</form>
+{% elif section == 'notifications' %}
+<form class="card stack" method="post">
+  <div class="row"><h2>Оповещения в приложении</h2><a href="{{ url_for('main.notifications') }}">Открыть уведомления →</a></div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="notifications">
+  {{ toggle('show_notification_badge','Счётчик непрочитанных','Показывать число в меню и индикатор на главной.',g.user.show_notification_badge) }}
+  {{ toggle('login_alerts','Новый вход по паролю','Получать уведомление при входе с паролем на любом устройстве.',g.options.login_alerts) }}
+  {{ toggle('risk_alerts','Высокий риск','Сообщать о новых сохранённых проверках с высоким риском.',g.options.risk_alerts) }}
+  <div><button>Сохранить уведомления</button></div>
+</form>
+<p class="muted">Ответы поддержки и изменения прав всегда доступны в центре уведомлений.</p>
+{% elif section == 'scanner' %}
+<form class="card stack" method="post">
+  <h2>Как проверять материалы</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="scanner">
+  <div class="grid">
+    <label class="field">Проверка по умолчанию
+      <select name="scanner">
+        {% for value,label in kind_labels.items() %}<option value="{{ value }}" {% if value==g.options.scanner %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <small class="muted">Открывается из меню и кнопки «Проверить» при фильтре «Все».</small>
+    </label>
+    <label class="field">Автоматическая архивация
+      <select name="quarantine">
+        {% for value,label in archive_levels.items() %}<option value="{{ value }}" {% if value==g.options.quarantine %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <small class="muted">Перемещать новые проверки с выбранным риском из истории в архив.</small>
+    </label>
+  </div>
+  {{ toggle('private_checks','Проверять без сохранения','По умолчанию исключать результаты из истории, статистики, архива и уведомлений. Можно изменить для конкретной проверки. Пароли никогда не сохраняются.',g.options.private_checks) }}
+  <div class="actions"><button>Сохранить настройки проверок</button><a class="button secondary" href="{{ url_for('main.check') }}">Открыть сканер</a></div>
+</form>
+<section class="tile desk-manage">
+  <h2>Мои данные</h2>
+  <a class="row" href="{{ url_for('main.archive') }}"><span>{{ icon('box') }} Архив</span>{{ icon('next',15) }}</a>
+  <a class="row" href="{{ url_for('main.history_export') }}"><span>{{ icon('download') }} Скачать историю в CSV</span>{{ icon('arrow',15) }}</a>
+  <a class="row" href="{{ url_for('main.report') }}"><span>{{ icon('graph') }} Скачать личный отчёт</span>{{ icon('arrow',15) }}</a>
+</section>
+{% elif section == 'security' %}
+  {% if device %}
+  <form class="card stack" method="post">
+    <h2>Запоминание входа на этом устройстве</h2>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="device">
+    <label class="field">Срок запоминания
+      <select name="retention" aria-describedby="device-hint">
+      {% for value, label in retentions.items() %}
+        <option value="{{ value }}"{% if device.retention == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <p class="muted" id="device-hint">Этот срок действует для текущего профиля на этом компьютере. Кнопка «Выйти» завершает вход. Имя профиля можно убрать на экране выбора.</p>
+    <div><button>Сохранить срок</button></div>
+  </form>
+  {% elif g.device_hash %}
+  <p class="muted">Откройте профиль заново, чтобы настроить запоминание входа.</p>
+  {% endif %}
+  <form class="card stack" method="post">
+    <h2>Смена пароля</h2>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="password">
+    <label class="field">Текущий пароль <input type="password" name="current_password" maxlength="128" autocomplete="current-password" required></label>
+    {{ password_fields('Новый пароль') }}
+    <p class="muted">После изменения остальные сеансы будут завершены.</p>
+    <div class="actions"><button>Изменить пароль</button></div>
+  </form>
+  <section class="card stack">
+    <h2>Активные сеансы и журнал входов</h2>
+    <p class="muted">Просмотрите историю входов и завершите сеансы на других устройствах.</p>
+    <div><a class="button secondary" href="{{ url_for('main.sessions') }}">Открыть сеансы</a></div>
+  </section>
+{% elif section == 'integrations' %}
+<section class="card stack">
+  <h2>Рекомендации ИИ</h2>
+  {% if shared %}
+    <div class="row"><span>{{ provider }} · <code>{{ model }}</code></span><strong>Сегодня {{ ai_used }} из {{ ai_limit }}</strong></div>
+    <progress class="quota" max="{{ [1,ai_limit]|max }}" value="{{ ai_used }}" aria-label="Использовано запросов"></progress>
+    <small class="muted">Общий для чата и проверок лимит этого аккаунта. Обновляется в 00:00 UTC. Лимит проекта действует отдельно.</small>
+  {% else %}
+    <p class="muted">Администратор ещё не подключил общий сервис ИИ.</p>
+  {% endif %}
+  <p class="muted">При запросе рекомендации сервис получает тип проверки, оценку риска и обнаруженные признаки. Исходный материал проверки не передаётся. В чате с ИИ сервис получает последние сообщения диалога.</p>
+  <form class="stack" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="ai">
+    <label><input type="checkbox" name="enabled" value="1" {% if g.user.ai_enabled %}checked{% endif %}> Разрешить запросы к ИИ</label>
+    <div class="actions"><button>Сохранить настройки ИИ</button></div>
+  </form>
+  <div class="actions">
+    {% if can_test %}<form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="secondary" name="action" value="test_ai">Проверить подключение</button>
+    </form>{% endif %}
+  </div>
+  {% if advice %}<h3>Ответ на тестовую проверку</h3><p class="pre-wrap">{{ advice }}</p>{% endif %}
+</section>
+<section class="tile desk-manage">
+  <h2>Источники проверок</h2>
+  {% for channel, symbol in [('Telegram','plane'),('WhatsApp','phone')] %}
+  <a class="row" href="{{ url_for('main.check',kind='screenshot',source=channel) }}"><span>{{ icon(symbol) }} {{ channel }}</span><small>Скриншот или текст {{ icon('next',14) }}</small></a>
+  {% endfor %}
+  <a class="row" href="{{ url_for('main.extension') }}"><span>{{ icon('browser') }} Расширение браузера</span><small>Установка {{ icon('next',14) }}</small></a>
+</section>
+{% endif %}
+{% endblock %}

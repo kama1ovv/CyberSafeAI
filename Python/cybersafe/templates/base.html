@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru" data-theme="{{ g.user.theme if g.user else 'system' }}"{% if g.user %} data-sound="{{ g.options.sound_volume }}" data-text-size="{{ g.user.text_size }}" data-density="{{ g.user.density }}"{% if g.options.reduce_motion %} data-motion="reduce"{% endif %}{% endif %}>
+{% set first_tour = g.user and session.pop('first_tour', none) == g.user.id %}
+{% set home_tour = request.args.get('tour') if g.user and request.endpoint == 'main.home' else none %}
+{% set show_intro = (first_tour or home_tour == 'start') and not tour_step and home_tour != 'guide' %}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CyberSafe AI{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='cybersafe.ico') }}">
+  <script src="{{ url_for('static', filename='appearance.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='experience.css') }}">
+  <script src="{{ url_for('static', filename='feedback.js') }}" defer></script>
+  {% if show_intro or home_tour == 'guide' or tour_step %}
+  <link rel="stylesheet" href="{{ url_for('static',filename='tour.css') }}">
+  <script src="{{ url_for('static',filename='tour.js') }}" defer></script>
+  {% endif %}
+  {% if g.user %}<script src="{{ url_for('static', filename='finder.js') }}" defer></script>{% endif %}
+  <script src="{{ url_for('static', filename='forms.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='interactions.js') }}" defer></script>
+</head>
+{% from 'icons.html' import icon %}
+<body>
+  <div class="{{ 'workspace' if g.user else 'auth-layout' }}">
+  {% if g.user %}
+    {% set staff_mode = g.user.role in ('admin','superadmin') and (request.path.startswith('/admin') or request.endpoint in ('desk.reports','desk.tickets','desk.ticket')) %}
+    {% include 'navigation.html' %}
+  {% else %}
+    <header class="auth-brand">{% include 'brand.html' %}</header>
+  {% endif %}
+  <main class="stack {% if not g.user %}signed-out{% endif %}">
+    {% if config.DEMO %}<p class="rule-note small">Учебная база · Локальный ИИ · Почта отключена. Для смены роли выберите другой профиль. После закрытия изменения исчезнут.</p>{% endif %}
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  </div>
+  {% if show_intro %}{% include 'tour.html' %}{% endif %}
+  {% if g.user %}{% include "finder.html" %}{% endif %}
+  {% if g.user and not staff_mode and not tour_step and not g.options.hide_chat and request.endpoint not in ('chat.index','desk.ticket') %}
+  <a class="support-fab" href="{{ url_for('chat.index') }}" aria-label="Открыть чат поддержки" aria-haspopup="dialog" aria-controls="quick-support" title="Чат поддержки">{{ icon('help',25) }}</a>
+  <dialog id="quick-support" aria-labelledby="support-title" data-user="{{ g.user.id }}">
+    <header class="panel-heading">
+      <span class="round">{{ icon('help',20) }}</span>
+      <h2 id="support-title">Поддержка</h2>
+      <a class="round" data-expand-chat href="{{ url_for('chat.index') }}" target="_blank" rel="noopener" aria-label="Открыть в отдельном окне" title="Открыть в отдельном окне">{{ icon('expand',17) }}</a>
+      <button type="button" class="round" data-close-chat aria-label="Закрыть панель" title="Закрыть панель">{{ icon('close',18) }}</button>
+    </header>
+    <div data-panel-body></div>
+    <div class="panel-error" role="alert" hidden><span></span> <button type="button" class="compact secondary">Обновить чат</button></div>
+  </dialog>
+  <script src="{{ url_for('static',filename='support-panel.js') }}" defer></script>
+  {% endif %}
+</body>
+</html>

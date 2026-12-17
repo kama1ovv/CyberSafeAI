@@ -1,0 +1,27 @@
+{% from 'icons.html' import icon %}
+{% set archived = request.endpoint == 'main.archive' %}
+<form method="get" action="{{ url_for(request.endpoint) }}" class="card stack record-filter">
+  <div class="filters-bar">
+    <label class="field">{{ 'Поиск в архиве' if archived else 'Поиск в истории' }}
+      <input type="search" name="q" maxlength="120" value="{{ query }}" placeholder="Название, домен или заметка">
+    </label>
+    {% for key, title, items in [
+      ('kind','Материал',kind_labels), ('risk','Риск',severity_labels),
+      ('sort','Сортировка',{'new':'Сначала новые','old':'Сначала старые','risk':'Сначала опасные','name':'По названию'})] %}
+      <label class="field">{{ title }}
+        <select name="{{ key }}">
+          {% if key!='sort' %}<option value="">Все</option>{% endif %}
+          {% for value,label in items.items() %}<option value="{{ value }}"{% if request.args.get(key)==value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+    {% endfor %}
+  </div>
+  <div class="row">
+    <label class="small"><input type="checkbox" name="favorite" value="1"{% if favorites %} checked{% endif %}> Только избранные</label>
+    <div class="actions">
+      {% if query or favorites or params.risk or params.kind or params.sort %}<a href="{{ url_for(request.endpoint) }}">Сбросить фильтры</a>{% endif %}
+      {% if page.items %}<a class="button secondary" href="{{ url_for('main.history_export',archive='1' if archived else none,**params) }}">{{ icon('download',16) }} Скачать CSV</a>{% endif %}
+      <button>Найти</button>
+    </div>
+  </div>
+</form>

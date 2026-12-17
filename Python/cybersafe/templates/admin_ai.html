@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Квоты ИИ · CyberSafe AI{% endblock %}
+{% block content %}
+<h1>Квоты ИИ</h1>
+
+<div class="grid">
+  <section class="card stack">
+    <h2>Сегодня</h2>
+    <p class="metric">{{ days[0][1] }} / {{ project_limit }}</p>
+    <p class="muted">Попытки за календарные сутки UTC. Лимит на аккаунт — {{ user_limit }}.</p>
+  </section>
+  <section class="card stack">
+    <h2>Сервис</h2>
+    <p>{{ provider }} · {{ 'Ключ задан' if configured else 'Ожидает подключения' }}</p>
+    <p class="muted">Квоты провайдера действуют отдельно. Лимиты приложения задаются в настройках сервера.</p>
+  </section>
+</div>
+<section class="card stack">
+  <h2>Последние 14 дней</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Дата (UTC)</th><th>Попытки</th></tr></thead>
+    <tbody>{% for date, count in days %}<tr><td>{{ date.strftime('%d.%m.%Y') }}</td><td>{{ count }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Результат проверки · CyberSafeAI{% endblock %}
+{% block content %}
+{% set check_data = record if record else result %}
+{% set check_kind = record.kind if record else private_kind %}
+{% if tour_step == 'result' %}
+  {% from 'tour.html' import coach, challenge %}
+  {% set verdict = 'Точно! Вы распознали риск' if prediction == decision.level else 'Сравните оценки' %}
+  {{ coach(4, verdict, 'Ваш прогноз — ' ~ severity_labels[prediction]|lower ~ ' риск. Сканер определил ' ~ severity_labels[decision.level]|lower ~ ' риск. Обратите внимание на просьбу назвать пароль и код из СМС.') }}
+{% else %}
+<h1>{{ result.title if result else kind_labels[check_kind] }}</h1>
+<div class="actions">
+  <a class="button secondary" href="{{ url_for('main.check', kind=check_kind) }}">Новая проверка</a>
+  <a class="button secondary" href="{{ url_for('main.history') }}">История</a>
+  {% if record and check_kind != 'password' %}<a class="button secondary" href="{{ url_for('main.share_check',id=record.id) }}">Сохранить или отправить</a>{% endif %}
+  {% if record and check_kind == 'link' %}<a class="button secondary" href="{{ url_for('desk.reports',check=record.id) }}">Пожаловаться на ссылку</a>{% endif %}
+  {% if record %}<a class="button secondary" href="{{ url_for('incidents.index') }}">Уже открыл ссылку или ответил?</a>{% endif %}
+</div>
+{% endif %}
+
+<section class="card scan-outcome"{% if tour_step %} data-tour-target{% endif %} data-result-level="{{ decision.level if decision else check_data.severity }}">
+  <div class="row"><h2>{{ {'high':'Обнаружены признаки угрозы', 'medium':'Нужна дополнительная проверка', 'low':'Явных признаков угрозы нет'}[decision.level if decision else check_data.severity] }}</h2>
+    {% if record %}{% from 'review.html' import review %}{{ review(record, 'detail') }}{% endif %}</div>
+  {% if not record %}<p class="badge">Без сохранения в историю</p>{% endif %}
+  {% if record and record.archived_at %}<a class="badge" href="{{ url_for('main.archive') }}">В архиве</a>{% endif %}
+  {% if record and record.disposition == 'safe' %}<span class="badge">Вы отметили как безопасное</span>{% endif %}
+  <p><strong>{{ check_data.display }}</strong></p>
+  <p>
+    {% set effective_level = decision.level if decision else check_data.severity %}
+    <span class="badge {{ effective_level }}">{{ severity_labels[effective_level] }} риск</span>
+    {% if decision and effective_level != decision.rule_level %}<span class="muted">Учтена более высокая оценка модели. По правилам риск {{ severity_labels[decision.rule_level]|lower }}.</span>{% endif %}
+    {% if check_kind != 'password' and check_data.score is not none %}<span class="muted">Баллы по правилам проверки {{ check_data.score }} из 10</span>{% endif %}
+  </p>
+  <ul>
+    {% for finding in check_data.findings %}<li>{{ finding }}</li>{% endfor %}
+  </ul>
+  {% if check_kind != 'password' %}
+  <p class="muted">Баллы отражают признаки риска, найденные правилами анализа. Они не подтверждают подлинность источника.</p>
+  {% endif %}
+</section>
+
+{% set ml = local_ai or (record.local_ai if record else None) %}
+{% if ml %}
+<section class="card">
+  <h2>Оценка локальной модели</h2>
+  <p><span class="badge {{ ml.level }}">{{ ml.score }} из 100</span> {{ ml.label }}</p>
+  {% if ml.drivers %}
+  <p>Признаки, которые сильнее всего повлияли на оценку</p>
+  <ul>
+    {% for driver in ml.drivers %}<li>{{ driver }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <p class="muted">{{ ml.explanation }}</p>
+</section>
+{% endif %}
+
+{% if tour_step == 'result' %}{{ challenge() }}{% endif %}
+{% if decision %}{% include 'decision_panel.html' %}{% endif %}
+
+{% if record %}
+{% if check_kind != 'password' and (ai_available or record.ai_advice) %}
+<section class="card">
+  <h2>Объяснение от ИИ</h2>
+  {% if record.ai_advice %}
+  <div class="preserve-lines">{{ record.ai_advice }}</div>
+  {% elif ai_available %}
+  <p class="muted">ИИ получит вид проверки, оценку и признаки риска. Исходный текст и адрес не отправляются.</p>
+  <form method="post" data-ai-advice action="{{ url_for('main.check_action', id=record.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" name="action" value="ai" class="button secondary">Запросить объяснение</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{{ 'Запись в архиве' if record.archived_at else 'Запись в истории' }}</h2>
+  <p class="muted">{{ record.created_at|datetime_ru }}</p>
+  <form class="stack" method="post" action="{{ url_for('main.check_action', id=record.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="check-note">Заметка</label>
+    <textarea id="check-note" name="note" maxlength="500" rows="3">{{ record.note }}</textarea>
+    <div class="actions">
+      <button type="submit" name="action" value="note" class="button">Сохранить заметку</button>
+      <button type="submit" name="action" value="favorite" class="button secondary">{{ 'Убрать из избранного' if record.favorite else 'В избранное' }}</button>
+      <button type="submit" name="action" value="delete" class="button danger">Удалить запись</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

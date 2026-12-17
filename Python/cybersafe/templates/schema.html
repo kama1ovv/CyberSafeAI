@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Схема связей · CyberSafe AI{% endblock %}
+{% block content %}
+<header class="row"><h1>Схема связей</h1><a class="button secondary" href="{{ url_for('desk.data_overview') }}">К данным</a></header>
+<nav class="actions filters" aria-label="Таблицы">{% for name, info in tables.items() %}<a href="?table={{ name }}" {% if name==selected %}aria-current="page"{% endif %}>{{ info[0] }}</a>{% endfor %}</nav>
+<div class="export-grid">
+<section class="card stack">
+<h2>{{ tables[selected][0] }} · {{ selected }}</h2>
+<p class="muted small">Стрелка ведёт от внешнего ключа к связанной записи. Нажмите на связь, чтобы перейти к соседней таблице.</p>
+{% for child,fk,parent,pk,other in links %}
+<a class="relation" href="?table={{ other }}"><span>{{ child }}.{{ fk }}</span> → <span>{{ parent }}.{{ pk }}</span></a>
+{% else %}<p>У этой таблицы нет внешних связей.</p>{% endfor %}
+</section>
+<section class="card stack"><h2>Поля</h2>
+{% for c in columns %}<div class="row small"><b>{{ c.name }}</b><span>{{ c.type }} {% if c.primary_key %}· PK{% endif %}{% if c.foreign_keys %} · FK{% endif %}</span></div>{% endfor %}
+<p class="muted small">PK — первичный ключ, FK — внешний ключ.</p>
+<a href="{{ url_for('snapshots.local',table=selected) }}">Открыть локальную таблицу →</a></section></div>
+{% endblock %}

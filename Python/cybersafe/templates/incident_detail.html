@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Инцидент №{{ incident.id }} · CyberSafe AI{% endblock %}
+{% block content %}
+<div class="actions"><a href="{{ url_for('incidents.index', scenario=incident.scenario) }}">Все инциденты</a>
+  <span class="badge">{{ 'Закрыт' if incident.closed else 'Открыт' }}</span></div>
+<h1 class="pre-wrap">{{ incident.title }}</h1>
+<div class="actions">
+  <a class="button secondary" href="{{ url_for('incidents.export', incident_id=incident.id) }}">Скачать журнал (TXT)</a>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="secondary" name="action" value="{{ 'reopen' if incident.closed else 'close' }}">{{ 'Открыть снова' if incident.closed else 'Закрыть инцидент' }}</button>
+  </form>
+</div>
+<details class="card">
+  <summary>{{ scenario[0] }} · Что делать</summary>
+  <ol>{% for step in scenario[1] %}<li>{{ step }}</li>{% endfor %}</ol>
+</details>
+<section class="card stack">
+  <h2>Хронология</h2>
+  {% for note in page.items %}
+    <article>
+      <small class="muted">{{ note.created_at|datetime_ru }}</small>
+      <p class="pre-wrap">{{ note.body }}</p>
+    </article>
+  {% else %}<p class="muted">Заметок пока нет.</p>{% endfor %}
+  <div class="actions">
+    {% if page.has_prev %}<a href="{{ url_for('incidents.detail', incident_id=incident.id, page=page.prev_num) }}">Предыдущие заметки</a>{% endif %}
+    {% if page.has_next %}<a href="{{ url_for('incidents.detail', incident_id=incident.id, page=page.next_num) }}">Следующие заметки</a>{% endif %}
+  </div>
+  <form method="post" class="stack" action="{{ url_for('incidents.detail', incident_id=incident.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">Заметка
+      <textarea name="body" maxlength="4000" rows="4" required placeholder="Что произошло или какое действие вы выполнили"></textarea>
+    </label>
+    <div><button name="action" value="note">Добавить заметку</button></div>
+  </form>
+</section>
+<details class="card">
+  <summary>Удаление инцидента</summary>
+  <p class="muted">Вместе с инцидентом будут удалены его заметки.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="secondary danger" name="action" value="delete">Удалить инцидент</button>
+  </form>
+</details>
+{% endblock %}

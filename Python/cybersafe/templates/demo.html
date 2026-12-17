@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Демонстрация ИИ · CyberSafe AI{% endblock %}
+{% block content %}
+<header class="row"><div><small>Аналитика</small><h1>Три письма глазами ИИ</h1></div>
+  <a class="button secondary" href="{{ url_for('main.analytics') }}">{{ icon('back') }} Аналитика</a>
+</header>
+<p class="muted">Локальный анализ не расходует лимит Gemini. Учебные примеры не попадают в историю. <a href="#quality">Перейти к проверке качества ↓</a></p>
+<div class="demo-cards">
+{% for c in cases %}
+  <article class="card stack">
+    <small>Пример 0{{ loop.index }}</small>
+    <h2>{{ c.title }}</h2>
+    <p class="sample-text">{{ c.text }}</p>
+    <div><strong class="model-number">{{ c.model.score }}</strong> из 100
+      <progress aria-label="Сходство с примерами мошенничества" value="{{ c.model.score }}" max="100"></progress>
+      <p class="small">{{ c.model.label }}</p>
+    </div>
+    <div class="row small"><span>Риск по правилам</span><span class="badge">{{ severity_labels[c.result.severity] }} · {{ c.result.score }}/10</span></div>
+    <details><summary>Причины оценки</summary>
+      <ul>{% for finding in c.result.findings %}<li>{{ finding }}</li>{% endfor %}</ul>
+      <p class="small">Вклад в оценку модели — {{ c.model.drivers|join(', ') if c.model.drivers else 'нет признаков, повышающих балл' }}.</p>
+    </details>
+    <div class="rule-note"><small>Рекомендация</small><h3>{{ c.choice.options[0].label }}</h3>
+      <p class="small">{{ c.choice.options[0].reason }}</p>
+    </div>
+  </article>
+{% endfor %}
+</div>
+<section class="card stack">
+  <h2>Почему результаты различаются</h2>
+  <p>Во втором письме просят подтвердить вход. Правила не нашли в нём подозрительной ссылки или запроса пароля. Модель учитывает саму просьбу подтвердить доступ и повышает уровень риска. Для рекомендации берём более осторожный уровень и сравниваем три действия методом взвешенной суммы.</p>
+  <p class="muted small">{{ cases[0].model.explanation }} Эти три примера показывают поведение модели. По ним нельзя судить о точности на реальной почте.</p>
+  <div class="actions"><a class="button" href="{{ url_for('main.check',kind='email') }}">Проверить своё письмо</a><a class="button secondary" href="#examples">Открыть примеры</a></div>
+</section>
+<section class="card stack">
+<div class="row" id="quality"><h2>Проверка качества</h2><span class="badge">{{ quality.rows|length }} сообщений</span></div>
+<p>Модель обучена на {{ quality.training }} вымышленных сообщениях. В проверку вошли другие примеры, порог предупреждения — {{ quality.threshold }} баллов. Метрики относятся только к локальной модели на этом наборе.</p>
+<div class="demo-cards">
+{% for n, label in [(quality.accuracy,'Верных решений'),(quality.precision,'Доля угроз среди предупреждений'),(quality.recall,'Доля обнаруженных угроз')] %}
+<div class="rule-note"><strong class="model-number">{{ n|round(1)|string|replace('.0','')|replace('.',',') }}%</strong><p>{{ label }}</p></div>{% endfor %}
+</div>
+<p>Обнаружено угроз — {{ quality.tp }}. Пропущено — {{ quality.fn }}. Ложных тревог — {{ quality.fp }}. Верно распознано обычных сообщений — {{ quality.tn }}.</p>
+<details>
+  <summary>Как проверяли модель и чем отличается итог сканера</summary>
+  <p>Сканер выбирает более осторожную из двух оценок. С учётом правил на этих же данных верных решений — {{ quality.combined.tp + quality.combined.tn }} из {{ quality.rows|length }}, ложных тревог — {{ quality.combined.fp }}, пропусков — {{ quality.combined.fn }}.</p>
+  <p>Верных решений в исходной серии — {{ quality.original.tp + quality.original.tn }} из 20, в дополнительной — {{ quality.extra.tp + quality.extra.tn }} из 60. Обе серии использовались при доработке признаков.</p>
+  <p>Последние 20 примеров добавлены после настройки модели. На них верных решений — {{ quality.holdout.tp + quality.holdout.tn }}. На реальной переписке результат может отличаться. Оценки правил и итогового риска в эти метрики не входят.</p>
+</details>
+</section>
+<section class="card stack" id="examples" data-examples>
+  <div class="row"><h2>Разбор сообщений</h2><output aria-live="polite" data-found></output></div>
+  <div class="grid">
+    <label class="field">Набор
+      <select data-group><option value="">Все наборы</option>
+        {% for name in quality.rows|map(attribute='group')|unique %}<option>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">Результат модели
+      <select data-outcome>
+        <option value="all">Все результаты</option><option value="errors">Только ошибки</option>
+        <option value="false">Ложные тревоги</option><option value="miss">Пропущенные угрозы</option>
+        <option value="correct">Верные решения</option>
+      </select>
+    </label>
+  </div>
+  <p class="muted small">Откройте пример в сканере, измените текст и сравните оценку. По умолчанию включена приватная проверка.</p>
+  <div class="example-list">
+  {% for row in quality.rows %}
+    {% set outcome = 'correct' if row.expected==row.flagged else ('miss' if row.expected else 'false') %}
+    <article data-case="{{ row.group }}" data-result="{{ outcome }}"{% if loop.index > 10 %} hidden{% endif %}>
+      <div class="row"><small>{{ loop.index }} · {{ row.group }}</small>
+        <span class="badge {{ 'sample-error' if outcome!='correct' }}">{{ {'correct':'Верно','false':'Ложная тревога','miss':'Пропущена угроза'}[outcome] }}</span></div>
+      <p>{{ row.text }}</p>
+      <div class="row"><small>Метка · {{ 'Угроза' if row.expected else 'Обычное' }}　Балл модели · {{ row.score }}/100</small>
+      <a class="small" href="{{ url_for('main.check',kind='email',example=loop.index) }}">В сканер {{ icon('arrow',13) }}</a></div>
+      {% if row.reasons %}<details><summary>Признаки риска</summary><ul>{% for driver in row.reasons %}<li>{{ driver }}</li>{% endfor %}</ul></details>{% endif %}
+    </article>
+  {% endfor %}
+  </div>
+  <p data-no-matches hidden>В этой категории нет подходящих сообщений.</p>
+  <div class="row" data-page-controls>
+    <button type="button" class="secondary compact" data-earlier>Назад</button>
+    <small data-position></small>
+    <button type="button" class="secondary compact" data-later>Далее</button>
+  </div>
+</section>
+<script src="{{ url_for('static',filename='examples.js') }}" defer></script>
+{% endblock %}

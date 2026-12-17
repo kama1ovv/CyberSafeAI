@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Обучение и тесты · CyberSafe AI{% endblock %}
+{% block content %}
+{% if tour_step == 'plan' %}
+  {% from 'tour.html' import coach %}
+  {% call coach(9, 'Попробуйте план защиты', 'Отметьте любое действие ниже и посмотрите, как изменится учебный рейтинг. В личном плане отмечайте только выполненные действия.') %}
+    <a data-continue data-open-chat hidden class="button compact" href="{{ url_for('chat.index',tour='chat') }}">Перейти в поддержку {{ icon('arrow') }}</a>
+  {% endcall %}
+{% endif %}
+<header class="row"><h1>Обучение и тесты</h1><a class="button secondary compact" href="{{ url_for('main.home',tour='start') }}" data-replay>Как пользоваться приложением</a></header>
+<nav class="filters actions" aria-label="Разделы обучения">{% for key,name in [('lessons','Уроки'),('plan','План защиты'),('tests','Тесты'),('progress','Мои результаты')] %}
+<a href="?section={{ key }}" {% if section==key %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+<section class="card stack study-score">
+<div class="row"><h2>{{ 'Учебный рейтинг' if tour_step else 'Личный рейтинг' }}</h2><strong>{{ rating }} из 100</strong></div>
+<progress max="100" value="{{ rating }}" aria-label="Личный рейтинг"></progress>
+<small>План защиты · <span data-plan-points>{{ completed_points }}</span>/70 &nbsp; Последний общий тест · {{ quiz_points }}/30. Тематические тренировки и повтор ошибок на рейтинг не влияют.</small>
+</section>
+{% if section=='lessons' %}
+<div class="lesson-grid">
+{% for key,lesson in lessons.items() %}
+<article class="card stack" id="{{ key }}">
+<div class="row"><small>Урок 0{{ loop.index }}</small><span class="badge">{{ '4 вопроса' if key=='mail' else '5 вопросов' }}</span></div>
+<h2>{{ lesson[0] }}</h2><p>{{ lesson[3] }}</p>
+<details class="sample-text"><summary>{{ lesson[2] }}</summary><p>{{ lesson[4] }}</p></details>
+<div class="actions"><a class="button compact" href="?section=tests&topic={{ key }}">Пройти тест</a><a href="{{ url_for('main.check',kind=lesson[1]) }}">Открыть сканер →</a></div>
+</article>{% endfor %}</div>
+{% elif section=='plan' %}
+{% if tour_step %}<section class="card stack" data-trial-plan>{% else %}
+<form class="card stack" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="checklist">{% endif %}
+<div class="row"><h2>План защиты</h2><span>Выполнено <span data-plan-count>{{ done|length }}</span> из {{ checklist|length }}</span></div>
+{% for item in checklist %}<label class="sample-text"{% if tour_step and loop.first %} data-tour-target{% endif %}><input type="checkbox" name="items" value="{{ item.id }}" {% if item.id in done %}checked{% endif %}> <b>{{ item.title }}</b><p class="muted small">{{ item.description }}</p></label>{% endfor %}
+{% if tour_step %}</section>{% else %}<div><button>Сохранить план</button></div></form>{% endif %}
+{% elif section=='progress' %}
+<section class="card stack"><div class="row"><h2>Последние 20 попыток</h2>{% if mistakes %}<a class="button compact" href="?section=tests&topic=retry">Повторить ошибки · {{ mistakes|length }}</a>{% endif %}</div>
+{% for run in runs[:20] %}<div class="row"><span>{{ topics[run.topic] }}<br><small>{{ run.created_at|datetime_ru }}</small></span><strong>{{ run.correct }} / {{ run.total }} · {{ (100*run.correct/run.total)|round|int if run.total else 0 }}%</strong></div>
+{% else %}<a href="?section=tests">Пройти первый тест →</a>{% endfor %}</section>
+{% elif graded %}
+<section class="card stack" id="quiz-result">
+<h2>{{ topics[topic] }} · {{ runs[0].correct }} из {{ runs[0].total }}</h2>
+<div class="actions">{% if mistakes %}<a class="button" href="?section=tests&topic=retry">Повторить ошибки · {{ mistakes|length }}</a>{% endif %}<a href="?section=tests">К тестам</a><a href="?section=progress">Все результаты</a></div>
+{% for q in graded|sort(attribute='correct') %}
+<article class="sample-text"><span class="badge">{{ 'Верно' if q.correct else 'Ошибка' }}</span> <b>{{ q.question }}</b>
+{% if not q.correct %}<p>Ваш ответ — {{ q.selected }}</p>{% endif %}<p>Верно — {{ q.answer }}</p><p class="muted">{{ q.explanation }}</p><a href="?section=lessons#{{ q.topic }}">Повторить урок →</a></article>
+{% endfor %}</section>
+{% else %}
+<nav class="actions">{% for key,title in topics.items() if key!='retry' or mistakes %}<a class="button compact {{ 'secondary' if topic!=key }}" href="?section=tests&topic={{ key }}">{{ title }}</a>{% endfor %}</nav>
+{% if quiz %}
+<form class="card stack" data-quiz method="post" action="?section=tests&topic={{ topic }}#quiz-result">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="quiz">
+<div class="row"><h2>{{ topics[topic] }}</h2><output aria-live="polite"></output></div>
+<progress max="{{ quiz|length }}" value="0" aria-label="Ответов дано"></progress>
+{% for q in quiz %}<fieldset class="stack"><legend>{{ loop.index }}. {{ q.question }}</legend>
+{% for choice in q.choices %}<label class="sample-text"><input type="radio" name="{{ q.id }}" value="{{ loop.index0 }}" {% if request.form.get(q.id)==loop.index0|string %}checked{% endif %} required> {{ choice }}</label>{% endfor %}
+</fieldset>{% endfor %}
+<div class="actions"><button type="button" data-prev class="secondary" hidden>Назад</button><button type="button" data-next hidden>Далее</button><button type="submit">Проверить ответы</button></div>
+</form>
+{% else %}<p>Для повтора нет ошибок. Выберите тему выше.</p>{% endif %}
+{% endif %}
+<script defer src="{{ url_for('static',filename='training.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from 'support_pages.html' import pagination %}
+{% block title %}Журнал действий{% endblock %}
+{% block content %}
+  <div class="stack">
+    <h1>Журнал действий</h1>
+    
+    {% if page.items %}
+      {% set action_labels = {
+        'report.status': 'Изменён статус жалобы', 'report.update': 'Обновлена жалоба', 'ticket.close': 'Закрыто обращение',
+        'ticket.reopen': 'Повторно открыто обращение', 'user.role': 'Изменена роль аккаунта',
+        'user.disable': 'Заблокирован аккаунт', 'user.enable': 'Восстановлен доступ к аккаунту',
+        'password_recovered': 'Восстановлен пароль', 'password_changed': 'Изменён пароль',
+        'email_changed': 'Изменён адрес почты', 'email_verified': 'Подтверждена почта',
+        'chat.handoff': 'Чат передан сотруднику',
+        'recovery_codes_rotated': 'Обновлены коды восстановления',
+      } %}
+      <div class="card table-wrap">
+        <table>
+          <thead><tr><th scope="col">Дата</th><th scope="col">Аккаунт</th><th scope="col">Действие</th><th scope="col">Подробности</th></tr></thead>
+          <tbody>
+            {% for item in page.items %}
+              {% set actor = actors.get(item.actor_id) %}
+              <tr>
+                <td>{{ item.created_at|datetime_ru }}</td>
+                <td>{% if actor %}{{ actor.name }}<br><small class="muted">{{ actor.email }}</small>{% else %}Система{% endif %}</td>
+                <td>{{ action_labels.get(item.action, item.action) }}</td>
+                <td class="pre-wrap">{{ item.detail }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">Событий в журнале пока нет.</p>
+    {% endif %}
+    {{ pagination(page, 'desk.audit', {}) }}
+  </div>
+{% endblock %}

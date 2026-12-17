@@ -1,0 +1,11 @@
+{% from 'icons.html' import icon %}
+{% macro portrait(user, options, mask=false) %}
+  {% if mask %}<span class="avatar">{{ icon('person',17) }}</span>
+  {% elif options.avatar_version %}<img class="avatar user-photo" alt="" src="{{ url_for('main.avatar',version=options.avatar_version) }}">
+  {% else %}<span class="avatar">{{ user.name[0]|upper }}</span>{% endif %}
+{% endmacro %}
+{% macro nav(href, label, symbol, current=false, count=0) %}
+<a href="{{ href }}"{% if current %} aria-current="page"{% endif %}>{{ icon(symbol) }}{{ label }}
+{% if count %}<span class="nav-count" aria-label="{{ count }} непрочитанных">{{ count }}</span>{% endif %}</a>
+{% endmacro %}
+

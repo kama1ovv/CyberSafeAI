@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from 'support_pages.html' import pagination %}
+{% from 'review.html' import archive_button %}
+{% from 'icons.html' import icon %}
+{% block title %}История проверок · CyberSafeAI{% endblock %}
+{% block content %}
+{% if tour_step %}
+  {% from 'tour.html' import coach %}
+  {{ coach(6, 'Разберите историю проверок', 'В истории можно искать записи и отбирать их по уровню риска. Найдите учебное письмо о доставке и нажмите «В архив». Ваша личная история не изменится.') }}
+{% endif %}
+<div class="row"><h1>{{ 'Избранное' if favorites else 'История проверок' }}</h1>
+  {% if tour_step %}<span class="badge">Учебная запись</span>{% else %}<a class="button secondary" href="{{ url_for('main.archive') }}">{{ icon('box') }} Архив</a>{% endif %}
+</div>
+{% set params = dict(q=query or none, favorite='1' if favorites else none, risk=request.args.get('risk') or none,
+      kind=request.args.get('kind') or none, sort=request.args.get('sort') or none) %}
+{% if not tour_step %}{% include 'record_filters.html' %}{% endif %}
+<section class="card" aria-label="Список проверок">
+  {% if not page.items %}
+  <p>{{ 'По выбранным фильтрам ничего не найдено.' if request.args else 'Проверок пока нет.' }}</p>
+  <a class="button secondary" href="{{ url_for('main.check', kind='link') }}">Проверить ссылку</a>
+  {% else %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Дата</th><th scope="col">Вид</th><th scope="col">Проверка</th><th scope="col">Оценка</th><th scope="col">Действие</th></tr>
+      </thead>
+      <tbody>
+        {% for record in page.items %}
+        <tr>
+          <td>{{ record.created_at|datetime_ru }}</td>
+          <td>{{ kind_labels[record.kind] }}</td>
+          <td>
+            {% if tour_step %}<strong>{{ record.display }}</strong>{% else %}
+            <a href="{{ url_for('main.check_detail', id=record.id) }}">{{ record.display }}</a>{% endif %}
+            {% if record.archived_at %}<span class="badge">В архиве</span>{% endif %}
+            {% if record.disposition == 'safe' %}<span class="badge">Ваша отметка · безопасно</span>{% endif %}
+            {% if record.favorite %}<span class="badge">В избранном</span>{% endif %}
+          </td>
+          <td><span class="badge {{ record.severity }}">{{ severity_labels[record.severity] }} риск</span></td>
+          <td>{{ archive_button(record, 'history', query, favorites) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, 'main.history', params) }}
+  {% endif %}
+</section>
+{% endblock %}

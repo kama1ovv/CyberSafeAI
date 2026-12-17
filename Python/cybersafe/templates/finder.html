@@ -1,0 +1,59 @@
+{% macro shortcut(label, href, group, keywords='') %}
+<a href="{{ href }}" role="option" tabindex="-1" aria-selected="false" data-terms="{{ keywords }}"><span>{{ label }}</span><small>{{ group }}</small></a>
+{% endmacro %}
+<dialog id="finder" aria-label="Быстрый поиск">
+  <header>{{ icon('search',21) }}
+    <input id="find-query" type="search" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" aria-label="Поиск разделов и действий" placeholder="Куда перейти?" autocomplete="off" maxlength="90">
+    <button type="button" class="round" data-find-close aria-label="Закрыть поиск">{{ icon('close',17) }}</button>
+  </header>
+  <div class="find-results">
+  <div id="find-list" role="listbox" aria-label="Разделы и действия">
+    {{ shortcut("Новая проверка", url_for('main.check'), "Сканер","проверить анализ") }}
+    {{ shortcut("История проверок", url_for('main.history'), "Раздел","результаты поиск") }}
+    {{ shortcut("Обзор", url_for('main.home'), "Раздел","главная dashboard") }}
+    {{ shortcut("Чат поддержки", url_for('chat.index'), "Помощь","вопрос оператор") }}
+    {{ shortcut("Аналитика", url_for('main.analytics'), "Раздел","график статистика рейтинг") }}
+    {{ shortcut("Архив", url_for('main.archive'), "Раздел") }}
+    {{ shortcut("Избранное", url_for('main.history', favorite=1), "Раздел","звезда") }}
+    {{ shortcut("Сравнить ссылки", url_for('main.compare'), "Сканер","сравнение сайтов домены") }}
+    {% for key, label, hints in [('link','Проверить ссылку','адрес url сайт'),('email','Проверить письмо','email фишинг'),('sms','Проверить SMS','смс сообщение'),('screenshot','Проверить скриншот','мессенджер telegram whatsapp переписка'),('password','Оценить пароль','надежность'),('qr','Проверить QR-код','куар')] %}
+    {{ shortcut(label,url_for('main.check',kind=key),"Сканер",hints) }}
+    {% endfor %}
+    {{ shortcut("Примеры и ошибки модели",url_for('main.demo',_anchor='examples'),"Аналитика","точность тест локального ии мошенничество") }}
+    {{ shortcut("Демонстрация ИИ",url_for('main.demo'),"Аналитика","качество модель три письма") }}
+    {{ shortcut("Личный отчёт по истории",url_for('main.share_summary'),"Аналитика","отчет скачать pdf excel экспорт почта") }}
+    {{ shortcut("Уроки",url_for('main.learning'),"Обучение","инструкция знакомство") }}
+    {{ shortcut("Тесты",url_for('main.learning',section='tests'),"Обучение","практика экзамен") }}
+    {{ shortcut("План защиты",url_for('main.learning',section='plan'),"Обучение","чеклист рейтинг") }}
+    {{ shortcut("Мои результаты",url_for('main.learning',section='progress'),"Обучение","ошибки тесты") }}
+    {{ shortcut("Инциденты",url_for('incidents.index'),"Помощь","мошенник открыл ссылку уже перевел") }}
+    {{ shortcut("Жалобы",url_for('desk.reports'),"Помощь","пожаловаться ссылка") }}
+    {{ shortcut("Обращения",url_for('desk.tickets'),"Поддержка","очередь помощь") }}
+    {{ shortcut("Уведомления",url_for('main.notifications'),"Раздел","оповещения") }}
+    {{ shortcut("Расширение браузера",url_for('main.extension'),"Раздел","chrome edge") }}
+    {{ shortcut("Звуки и анимации",url_for('main.account',section='application',_anchor='interface'),"Настройки","громкость звук движение эффекты") }}
+    {{ shortcut("Активные сеансы",url_for('main.sessions'),"Настройки","устройства входы") }}
+    {% for key,(label,symbol) in account_sections.items() %}
+    {{ shortcut(label,url_for('main.account',section=key),"Настройки",
+        {'profile':'профиль логин имя изменить почту аватар','security':'пароль запоминание устройства','appearance':'тема шрифт цвет','scanner':'приватность сохранение','integrations':'gemini api','application':'стартовый экран'}.get(key,'')) }}
+    {% endfor %}
+    {% if g.user.role in ('admin','superadmin') %}
+    {{ shortcut("Сводка",url_for('desk.dashboard'),"Администрирование","команда") }}
+    {{ shortcut("Пользователи",url_for('desk.users'),"Администрирование","роли") }}
+    {{ shortcut("Повторные домены",url_for('desk.domains'),"Администрирование") }}
+    {% endif %}
+    {% if g.user.role == 'superadmin' %}
+    {{ shortcut("Диагностика",url_for('health.index'),"Администрирование","состояние сервисов почта ии neon brevo") }}
+    {{ shortcut("Квоты ИИ",url_for('desk.ai_quota'),"Администрирование","лимиты") }}
+    {{ shortcut("Данные проекта",url_for('desk.data_overview'),"Администрирование","база данных") }}
+    {{ shortcut("Схема связей",url_for('snapshots.schema'),"Администрирование","таблицы") }}
+    {% if has_snapshot %}
+    {{ shortcut("Локальная копия SQLite",url_for('snapshots.local'),"Администрирование","резервная база экспорт") }}
+    {% endif %}
+    {{ shortcut("Журнал действий",url_for('desk.audit'),"Администрирование","аудит") }}
+    {% endif %}
+  </div>
+  <p data-find-empty hidden>Совпадений нет. Попробуйте «почта» или «звук».</p>
+  </div>
+  <footer><span aria-live="polite" data-find-count></span><span>↑ ↓ Выбор　 Enter Открыть　 Esc Закрыть</span></footer>
+</dialog>

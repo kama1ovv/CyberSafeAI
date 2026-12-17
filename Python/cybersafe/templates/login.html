@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% macro profile_heading(saved) %}
+  {% set account = saved.User %}
+  {% set names = account.name.split() %}
+  <div class="saved-profile">
+    <span class="avatar saved-avatar" aria-hidden="true">
+      {{ names[0][0]|upper if names else '' }}{{ names[-1][0]|upper if names|length > 1 else '' }}
+      {% if saved.avatar_version %}
+        <img src="{{ url_for('auth.profile_avatar', user_id=account.id, version=saved.avatar_version) }}"
+             alt="" width="52" height="52" decoding="async">
+      {% endif %}
+    </span>
+    <div>
+      <h2>{{ account.name }}</h2>
+      <p class="muted">{{ role_labels[account.role] if config.DEMO else (account.username or account.email) }}</p>
+    </div>
+  </div>
+{% endmacro %}
+{% block title %}Вход · CyberSafe AI{% endblock %}
+{% block content %}
+{% if show_form %}
+  <h1>Вход</h1>
+  {% if profiles %}<div><a href="{{ url_for('auth.login') }}">К выбору профиля</a></div>{% endif %}
+  <form class="card stack" method="post" action="{{ url_for('auth.login', profile=selected.User.id if selected else none, add=1 if request.args.get('add') == '1' else none) }}">
+    {% if selected %}{{ profile_heading(selected) }}{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">Логин или почта <input name="identity" value="{{ identity }}" maxlength="254" autocomplete="username" autocapitalize="off" spellcheck="false" required{% if not identity %} autofocus{% endif %}></label>
+    <div class="field">
+      <label for="login-password">Пароль</label>
+      <div class="login-secret">
+        <input id="login-password" type="password" name="password" maxlength="128" autocomplete="current-password" autocapitalize="none" spellcheck="false" required{% if identity %} autofocus{% endif %}>
+        <button type="button" class="password-toggle" aria-controls="login-password" aria-label="Показать пароль" title="Показать пароль" hidden>
+          {{ icon('eye', 20) }}{{ icon('eye-off', 20) }}
+        </button>
+      </div>
+    </div>
+    <button type="submit">Войти</button>
+    <div class="row"><a href="{{ url_for('auth.register') }}">Регистрация</a><a href="{{ url_for('auth.recover') }}">Восстановить пароль</a></div>
+  </form>
+{% else %}
+  <h1>Выбор профиля</h1>
+  <div class="stack">
+  {% for saved in profiles %}
+    {% set account = saved.User %}
+    <article class="card stack">
+      {{ profile_heading(saved) }}
+      <div class="actions">
+        <form method="post" action="{{ url_for('auth.select_profile', user_id=account.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button>{{ 'Открыть профиль' if saved.restorable_session else 'Войти с паролем' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('auth.remove_profile', user_id=account.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="secondary" aria-label="Убрать с устройства профиль {{ account.username or account.email }}">Убрать с устройства</button>
+        </form>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+  <div><a class="button secondary" href="{{ url_for('auth.login', add=1) }}">Добавить профиль</a></div>
+{% endif %}
+{% endblock %}

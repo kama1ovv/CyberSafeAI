@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from 'support_pages.html' import pagination %}
+{% block title %}Управление аккаунтами{% endblock %}
+{% block content %}
+<div class="row"><h1>Управление аккаунтами</h1><span class="badge">Найдено · {{ page.total }}</span></div>
+<form method="get" class="card filters-bar">
+  <label class="field">Поиск<input type="search" name="q" value="{{ query }}" placeholder="Имя, логин или почта" maxlength="150"></label>
+  <label class="field">Роль<select name="role">
+    <option value="">Все роли</option>
+    {% for key,label in role_labels.items() %}<option value="{{ key }}" {% if role==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <label class="field">Состояние<select name="state">
+    {% for key,label in [('','Все аккаунты'),('active','Активные'),('blocked','Заблокированные'),('unverified','Без подтверждения почты')] %}
+    <option value="{{ key }}" {% if state==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <button>Найти</button>
+  {% if query or role or state %}<a href="{{ url_for('desk.users') }}">Сбросить</a>{% endif %}
+</form>
+<section class="tile directory">
+{% for user in page.items %}
+  <article>
+    <div class="member-line">
+      <div class="member-name"><span class="avatar">{{ user.name[0]|upper }}</span><div>
+      <strong>{{ user.name }}</strong>{% if user.username %} <small>@{{ user.username }}</small>{% endif %}
+      <small>{{ user.email }}</small>{% if not user.email_verified_at %}<small>Почта не подтверждена</small>{% endif %}
+      </div></div>
+      <span>{{ role_labels[user.role] }}</span>
+      <span class="badge {{ 'high' if not user.active }}">{{ 'Активен' if user.active else 'Заблокирован' }}</span>
+      {% if can_manage and user.id != g.user.id %}
+        <details name="member" class="manage-member">
+          <summary aria-label="Управление аккаунтом {{ user.username or user.email }}">Управлять</summary>
+          <div class="member-actions">
+                      <form method="post" action="{{ url_for('desk.update_user', user_id=user.id, q=query or none, role=role or none, state=state or none, page=page.page if page.page>1 else none) }}" class="actions">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label>Роль
+                          <select name="role">
+                            {% for value in ('user', 'admin', 'superadmin') %}<option value="{{ value }}"{% if value == 'superadmin' and (not user.active or not user.email_verified_at) %} disabled{% endif %}{% if user.role == value %} selected{% endif %}>{{ role_labels[value] }}</option>{% endfor %}
+                          </select>
+                        </label>
+                        <label class="field" data-role-password>Ваш пароль для смены прав суперадминистратора
+                          <input type="password" name="current_password" maxlength="128" autocomplete="current-password">
+                        </label>
+                        <button class="secondary" type="submit" name="action" value="role">Сменить роль</button>
+                      </form>
+                      {% if user.role != 'superadmin' %}<form method="post" action="{{ url_for('desk.update_user', user_id=user.id, q=query or none, role=role or none, state=state or none, page=page.page if page.page>1 else none) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% if user.active %}
+                          <button class="secondary danger" type="submit" name="action" value="disable">Заблокировать</button>
+                        {% else %}
+                          <button class="secondary" type="submit" name="action" value="enable">Восстановить доступ</button>
+                        {% endif %}
+                      </form>{% endif %}
+            <small>Для полных прав нужна подтверждённая почта и активный аккаунт. Смена прав суперадминистратора завершит сеансы этого пользователя.</small>
+          </div>
+        </details>
+      {% elif user.id==g.user.id %}<small>Это вы</small>{% endif %}
+    </div>
+  </article>
+{% else %}
+  <p class="empty">Аккаунтов по этому запросу нет.</p>
+{% endfor %}
+</section>
+{{ pagination(page, 'desk.users', {'q':query,'role':role,'state':state}) }}
+{% endblock %}

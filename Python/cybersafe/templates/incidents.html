@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Инциденты · CyberSafe AI{% endblock %}
+{% block content %}
+<h1>Инциденты</h1>
+<nav class="settings-nav" aria-label="Сценарии инцидентов">
+  {% for value, (label, steps) in scenarios.items() %}
+    <a href="{{ url_for('incidents.index', scenario=value) }}"{% if value == scenario %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<section class="card stack">
+  <h2>Что делать сейчас</h2>
+  <ol>
+    {% for step in scenarios[scenario][1] %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+</section>
+<form class="card stack" method="post" action="{{ url_for('incidents.index') }}">
+  <h2>Записать инцидент</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="scenario" value="{{ scenario }}">
+  <label class="field">Название <input name="title" maxlength="150" required placeholder="Например, сообщение о доставке"></label>
+  <p class="muted">В журнале можно отметить действия и подготовить выгрузку. Не сохраняйте в нём пароли, коды и полные данные карты.</p>
+  <div><button>Создать запись</button></div>
+</form>
+<section class="card stack">
+  <h2>Мои инциденты</h2>
+  {% if page.items %}
+    <ul>
+    {% for item in page.items %}
+      <li><a href="{{ url_for('incidents.detail', incident_id=item.id) }}">{{ item.title }}</a>
+        <span class="badge">{{ 'Закрыт' if item.closed else 'Открыт' }}</span>
+        <small class="muted">{{ item.created_at|datetime_ru }}</small></li>
+    {% endfor %}
+    </ul>
+  {% else %}<p class="muted">Записей пока нет.</p>{% endif %}
+  <div class="actions">
+    {% if page.has_prev %}<a href="{{ url_for('incidents.index', scenario=scenario, page=page.prev_num) }}">Назад</a>{% endif %}
+    {% if page.has_next %}<a href="{{ url_for('incidents.index', scenario=scenario, page=page.next_num) }}">Дальше</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

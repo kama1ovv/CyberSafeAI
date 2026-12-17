@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>{{ title }} · CyberSafe AI</title>
+  <style>
+    :root {color-scheme:light dark;supported-color-schemes:light dark}
+    body,table,td {font-family:"Segoe UI",Arial,sans-serif}
+    table {border-spacing:0;mso-table-lspace:0;mso-table-rspace:0}
+    a[x-apple-data-detectors] {color:inherit!important;text-decoration:none!important}
+    @media only screen and (max-width:500px) {
+      .shell {padding:20px 10px!important}
+      .body-pad {padding:23px 18px!important}
+      .title {font-size:25px!important;line-height:31px!important}
+      .code {font-size:34px!important;letter-spacing:5px!important;padding-left:5px!important}
+      .badge {padding:6px 9px!important;font-size:11px!important}
+      .wordmark {font-size:18px!important}
+      .metric {font-size:21px!important}
+      .stat {font-size:12px!important;line-height:16px!important}
+    }
+    @media (prefers-color-scheme:dark) {
+      .canvas {background-color:#141416!important}
+      .paper {background-color:#1f1f23!important;border-color:#36363b!important}
+      .tint {background-color:#2a2a2f!important}
+      .ink {color:#f4f4f5!important}
+      .muted {color:#b6b6bf!important}
+      .line {border-color:#3b3b42!important}
+      .inverse {background-color:#f4f4f5!important;color:#18181b!important}
+      .inverse-sub {color:#52525b!important}
+      .light-logo {display:none!important;max-height:0!important}
+      .dark-logo {display:block!important;max-height:40px!important;overflow:visible!important}
+    }
+    [data-ogsc] .canvas {background-color:#141416!important}
+    [data-ogsc] .paper {background-color:#1f1f23!important;border-color:#36363b!important}
+    [data-ogsc] .tint {background-color:#2a2a2f!important}
+    [data-ogsc] .ink {color:#f4f4f5!important}
+    [data-ogsc] .muted {color:#b6b6bf!important}
+    [data-ogsc] .inverse {background-color:#f4f4f5!important;color:#18181b!important}
+    [data-ogsc] .inverse-sub {color:#52525b!important}
+    [data-ogsc] .light-logo {display:none!important}
+    [data-ogsc] .dark-logo {display:block!important;max-height:40px!important;overflow:visible!important}
+  </style>
+</head>
+<body class="canvas" style="margin:0;padding:0;background-color:#f2f2f4;font-family:'Segoe UI',Arial,sans-serif;-webkit-text-size-adjust:100%">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px">{% block preview %}Проверка отправки почты из CyberSafe AI.{% endblock %}</div>
+  <table class="canvas" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f2f2f4">
+    <tr><td class="shell" align="center" style="padding:36px 16px">
+      <!--[if mso]><table role="presentation" width="568" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:568px">
+        <tr><td style="padding:0 6px 20px">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <tr>
+              {% if logos %}
+              <td width="40" valign="middle" style="padding-right:10px">
+                <img class="light-logo" src="cid:{{ logos.light }}" width="40" height="40" alt="" style="display:block;border:0">
+                <!--[if !mso]><!-->
+                <img class="dark-logo" src="cid:{{ logos.dark }}" width="40" height="40" alt="" style="display:none;max-height:0;overflow:hidden;border:0;mso-hide:all">
+                <!--<![endif]-->
+              </td>
+              {% endif %}
+              <td class="ink wordmark" valign="middle" style="color:#18181b;font-weight:700;font-size:21px;letter-spacing:-0.8px;white-space:nowrap">CyberSafe AI</td>
+              <td align="right" valign="middle"><span class="paper ink badge" style="display:inline-block;border:1px solid #e4e4e7;border-radius:30px;background-color:#ffffff;color:#3f3f46;padding:7px 14px;font-size:12px;line-height:16px;font-weight:600">{% block category %}Сервис{% endblock %}</span></td>
+            </tr>
+          </table>
+        </td></tr>
+        <tr><td class="paper ink body-pad" bgcolor="#ffffff" style="padding:32px;border-radius:24px;border:1px solid #e4e4e7;color:#18181b;font-size:16px;line-height:24px;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(24,24,27,.035)">
+          <h1 class="title" style="font-size:30px;line-height:36px;letter-spacing:-.9px;font-weight:700;margin:0 0 12px">{% block heading %}Проверка подключения{% endblock %}</h1>
+          {% block content %}<p style="margin:0">{{ body }}</p>{% endblock %}
+        </td></tr>
+        <tr><td class="muted" align="center" style="padding:18px 14px 0;color:#65656e;font-size:13px;line-height:20px">
+          {% block footer %}Это автоматическое письмо CyberSafe AI. Отвечать на него не нужно.{% endblock %}
+        </td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
+  </table>
+</body>
+</html>

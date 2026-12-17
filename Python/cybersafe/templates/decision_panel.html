@@ -1,0 +1,56 @@
+<section class="card stack decision-panel" data-decision>
+  <div class="row"><h2>Что сделать дальше</h2><span class="badge">Метод взвешенной суммы</span></div>
+  {% if decision.different %}
+    <p class="rule-note">Оценки расходятся. Правила показывают {{ severity_labels[decision.rule_level]|lower }} риск, модель — {{ severity_labels[ml.level]|lower }} уровень сходства с примерами мошенничества. Правила суммируют баллы за признаки. Модель взвешивает признаки с учётом примеров обучения. Для выбора действия взят более осторожный уровень — {{ severity_labels[decision.level]|lower }}.</p>
+  {% endif %}
+  <div class="choice-banner" aria-live="polite">
+    <small>Рекомендация · <span data-top-score>{{ '%.2f'|format(decision.options[0].score)|replace('.', ',') }}</span> из 5</small>
+    <h2 data-best>{{ decision.options[0].label }}</h2>
+    <p data-reason>{{ decision.options[0].reason }}</p>
+    <p data-formula></p>
+  </div>
+  <details class="weight-settings">
+    <summary>Настроить важность критериев</summary>
+    <p class="muted small">Передвиньте ползунки. Веса пересчитаются в процентах, а таблица сразу покажет новый порядок действий. Настройки действуют до закрытия страницы.</p>
+    <div class="weight-grid">
+      {% for c in decision.criteria %}
+      <label>{{ c.label }} <output>{{ c.weight }}%</output>
+        <input type="range" min="1" max="100" value="{{ c.weight }}" aria-label="{{ c.label }}">
+      </label>
+      {% endfor %}
+    </div>
+    <button type="button" class="compact secondary" data-reset>Вернуть исходные веса</button>
+  </details>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Действие</th>
+        {% for c in decision.criteria %}<th>{{ c.label }} <span data-weight>{{ c.weight }}%</span></th>{% endfor %}
+        <th>Итог из 5</th></tr></thead>
+      <tbody>
+      {% for option in decision.options %}
+        <tr>
+          <th scope="row"><b>{{ option.label }}</b><br><span class="muted small">{{ option.reason }}</span></th>
+          {% for rating in option.ratings %}<td data-rating>{{ rating }}</td>{% endfor %}
+          <td><strong>{{ '%.2f'|format(option.score)|replace('.', ',') }}</strong><progress max="5" value="{{ option.score }}" aria-label="{{ option.label }}"></progress></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">{{ decision.explanation }}</p>
+  <details data-ahp class="weight-settings">
+    <summary>Сравнить с методом анализа иерархий Саати</summary>
+    <p class="muted small">В каждой паре выберите более важный критерий. Оценка 1 означает равную важность, 9 — крайнее предпочтение. Эти настройки независимы от ползунков выше.</p>
+    <div class="weight-grid">
+    {% for a,b,initial in [(0,1,2),(0,2,4),(1,2,2)] %}
+      <label>{{ decision.criteria[a].label }} / {{ decision.criteria[b].label }}
+      <select>{% for n in range(-9,10) if n not in [-1,0] %}<option value="{{ n }}" {% if n==initial %}selected{% endif %}>{{ 'Равны' if n==1 else (('Первый' if n>0 else 'Второй') ~ ' · ' ~ n|abs) }}</option>{% endfor %}</select></label>
+    {% endfor %}</div>
+    <div class="stack" aria-live="polite"><p data-consistency></p><p class="muted small" data-priorities></p><ol data-ranking></ol><strong data-winner></strong></div>
+    <details><summary>Как считаются доли</summary>
+    <p class="small">Из трёх сравнений и обратных значений строится матрица 3 × 3. Веса получаем нормированием средних геометрических строк. Отношение согласованности CR = (λmax − 3) / (2 × 0,58). Для действий сравниваем исходные баллы попарно по каждому критерию. Итог — сумма локальных долей с весами критериев. Большая доля означает приоритет действия.</p>
+    <table data-matrix><caption>Матрица сравнений критериев</caption></table></details>
+    <button class="secondary compact" type="button" data-ahp-reset>Вернуть сравнения</button>
+  </details>
+</section>
+<script src="{{ url_for('static', filename='decision.js') }}" defer></script>

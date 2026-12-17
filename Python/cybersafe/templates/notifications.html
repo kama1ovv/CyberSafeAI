@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Уведомления · CyberSafe AI{% endblock %}
+{% block content %}
+<h1>Уведомления</h1>
+{% if page.total %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="secondary" name="action" value="all">Отметить все прочитанными</button>
+</form>
+{% endif %}
+{% for row in page.items %}
+<article class="card stack">
+  <h2>{{ row.title }} {% if not row.is_read %}<span class="badge">Новое</span>{% endif %}</h2>
+  <p class="pre-wrap">{{ row.body }}</p>
+  <div class="actions">
+    <span class="muted">{{ row.created_at|datetime_ru }}</span>
+    {% if row.title == 'Вход в аккаунт' %}<a href="{{ url_for('main.sessions') }}">Проверить сеансы</a>{% endif %}
+    {% if row.title == 'Высокий риск' %}<a href="{{ url_for('main.history') }}">История проверок</a>{% endif %}
+    {% if row.title in ('Новый чат поддержки', 'Ответ поддержки', 'Обращение закрыто', 'Обращение открыто') and '№' in row.body %}
+      {% set number = row.body.split('№')[-1].split('.')[0] %}
+      {% if number.isdecimal() %}<a href="{{ url_for('desk.ticket',ticket_id=number|int) }}">Открыть переписку</a>{% endif %}
+    {% endif %}
+    {% if not row.is_read %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ row.id }}">
+      <button class="secondary compact" name="action" value="read">Отметить прочитанным</button>
+    </form>
+    {% endif %}
+  </div>
+</article>
+{% else %}<p class="muted">Уведомлений пока нет.</p>{% endfor %}
+<div class="actions">
+  {% if page.has_prev %}<a href="{{ url_for('main.notifications', page=page.prev_num) }}">Назад</a>{% endif %}
+  {% if page.has_next %}<a href="{{ url_for('main.notifications', page=page.next_num) }}">Ещё</a>{% endif %}
+</div>
+{% endblock %}

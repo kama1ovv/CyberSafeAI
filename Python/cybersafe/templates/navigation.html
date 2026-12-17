@@ -1,0 +1,73 @@
+{% from 'icons.html' import icon %}
+{% from 'ui.html' import portrait, nav %}
+{% set route = request.endpoint %}
+{% set settings_mode = route in ('main.account','main.sessions','main.account_theme') %}
+{% set unread = unread_notification_count() if g.user.show_notification_badge else 0 %}
+<aside class="sidebar{% if staff_mode or settings_mode %} contextual{% endif %}">
+  {% include 'brand.html' %}
+  <button type="button" class="find-open" aria-label="Быстрый поиск" aria-keyshortcuts="Control+k" aria-haspopup="dialog" aria-controls="finder">{{ icon('search',17) }}<span>Поиск</span><kbd>Ctrl K</kbd></button>
+  <button class="compact secondary nav-toggle" aria-label="Меню" aria-expanded="false" aria-controls="sections">{{ icon('menu') }}</button>
+  <nav class="nav" id="sections" aria-label="Разделы приложения">
+    {% if staff_mode or settings_mode %}
+      <a class="back-home" href="{{ url_for('main.home') }}">{{ icon('back') }} В приложение</a>
+    {% endif %}
+    {% if staff_mode %}
+      {% include 'admin_nav.html' %}
+    {% elif settings_mode %}
+      <div class="nav-group">
+        <p class="nav-label">Мой аккаунт</p>
+        {% for key,(label,symbol) in account_sections.items() %}
+          {% if key=='appearance' %}<p class="nav-label">Приложение</p>{% elif key=='scanner' %}<p class="nav-label">Защита</p>{% endif %}
+          {{ nav(url_for('main.account',section=key),label,symbol,section==key or route=='main.sessions' and key=='security',unread if key=='notifications' else 0) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="nav-group primary-nav">
+        {{ nav(url_for('main.home'),'Обзор','home',route=='main.home') }}
+        {% if show_intro or home_tour == 'guide' %}
+        <a href="{{ url_for('main.check') }}" data-scan-route>{{ icon('scan') }}Проверка</a>
+        {% else %}
+        {{ nav(url_for('main.check'),'Проверка','scan',route in ('main.check','main.compare')) }}
+        {% endif %}
+        {{ nav(url_for('main.history'),'История','clock',route in ('main.history','main.check_detail') and not favorites) }}
+        {{ nav(url_for('main.analytics'),'Аналитика','graph',route in ('main.analytics','main.demo')) }}
+        <details class="more-nav"{% if route in ('main.archive','main.learning','main.extension','incidents.index','incidents.detail','desk.reports') or favorites %} open{% endif %}>
+          <summary>{{ icon('more') }} Ещё {{ icon('next',14) }}</summary>
+          <div class="nav-group">
+            {{ nav(url_for('main.history',favorite=1),'Избранное','star',route=='main.history' and favorites) }}
+            {{ nav(url_for('main.archive'),'Архив','box',route=='main.archive') }}
+            {{ nav(url_for('main.learning'),'Обучение и тесты','shield',route=='main.learning') }}
+            {{ nav(url_for('incidents.index'),'Инциденты','alert',route in ('incidents.index','incidents.detail')) }}
+            {% if g.user.role=='user' %}{{ nav(url_for('desk.reports'),'Жалобы','flag',route=='desk.reports') }}{% endif %}
+            {{ nav(url_for('main.extension'),'Расширение','browser',route=='main.extension') }}
+          </div>
+        </details>
+      </div>
+      {% if g.user.role in ('admin','superadmin') %}
+      <div class="nav-group staff-entry">
+        <p class="nav-label">Команда</p>
+        {{ nav(url_for('desk.dashboard'),'Администрирование','admin') }}
+        {{ nav(url_for('desk.tickets',status='open'),'Обращения','message') }}
+        {{ nav(url_for('desk.reports',status='new'),'Жалобы','flag') }}
+      </div>
+      {% endif %}
+    {% endif %}
+    <div class="nav-group utility-nav">
+      {% if not settings_mode %}{{ nav(url_for('main.notifications'),'Уведомления','bell',route=='main.notifications',unread) }}{% endif %}
+      {% if not staff_mode %}{{ nav(url_for('chat.index'),'Поддержка','help',route in ('chat.index','desk.tickets','desk.ticket')) }}{% endif %}
+      {% if not settings_mode %}{{ nav(url_for('main.account'),'Настройки','settings') }}{% endif %}
+    </div>
+  </nav>
+  <footer class="sidebar-footer">
+    <a href="{{ url_for('main.account') }}" class="identity" aria-label="Мой профиль">{{ portrait(g.user,g.options,g.options.hide_identity) }}
+      <span class="account-label">{{ 'Мой профиль' if g.options.hide_identity else g.user.name }}<small>{{ 'Личные данные скрыты' if g.options.hide_identity else ('@' ~ g.user.username if g.user.username else g.user.email) }}</small></span></a>
+    <div class="actions">
+      {% for dest, label, symbol in [('auth.switch_profile','Сменить профиль','switch'),('auth.logout','Выйти','exit')] %}
+        {% if g.device_hash or symbol=='exit' %}<form method="post" action="{{ url_for(dest) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="compact secondary" aria-label="{{ label }}" title="{{ label }}">{{ icon(symbol,15) }}{{ label if symbol=='switch' or not g.device_hash else '' }}</button>
+        </form>{% endif %}
+      {% endfor %}
+    </div>
+  </footer>
+</aside>

@@ -1,0 +1,13 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+  "files.exclude": {
+    "**/__pycache__": true,
+    ".venv": true,
+    ".pytest_cache": true
+  },
+  "search.exclude": {
+    "**/instance/**": true,
+    "**/.venv/**": true,
+    "**/.env": true
+  }
+}

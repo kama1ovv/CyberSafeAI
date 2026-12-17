@@ -1,0 +1,14 @@
+PP-OCRv5 Cyrillic mobile recognition model
+
+Copyright Baidu and the applicable PaddleOCR rights holders.
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+Unmodified ONNX artifact provided by RapidOCR.
+
+Source:
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx
+
+SHA-256:
+90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711
+
+Attribution and model licensing:
+https://rapidai.github.io/RapidOCRDocs/latest/en/model_licenses/

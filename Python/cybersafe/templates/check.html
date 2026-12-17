@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Проверки · CyberSafeAI{% endblock %}
+{% block content %}
+{% from 'tour.html' import coach %}
+{% if tour_step == 'choose' %}
+  {{ coach(2, 'Выберите вид проверки', 'На почту пришло сообщение о посылке. Откройте вкладку «Письмо», чтобы проверить его целиком.') }}
+{% elif tour_step == 'mail' %}
+  {{ coach(3, 'Оцените письмо', 'Прочитайте пример, выберите предполагаемый уровень риска и нажмите «Проверить».') }}
+{% else %}
+<div class="row"><h1>Проверки</h1><a class="button secondary" href="{{ url_for('main.compare') }}">Сравнить ссылки</a></div>
+{% endif %}
+<nav class="actions" aria-label="Виды проверок">
+  {% for check_kind, label in kind_labels.items() %}
+  <a class="button{% if kind != check_kind %} secondary{% endif %}"
+     {% if tour_step and check_kind == 'email' %}
+       href="{{ url_for('main.check', tour='mail') }}"{% if tour_step == 'choose' %} data-tour-target{% endif %}
+     {% else %}
+       href="{{ url_for('main.check', kind=check_kind) }}"{% if tour_step %} data-other-kind{% endif %}
+     {% endif %}
+     {% if kind == check_kind %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if tour_step == 'choose' %}
+<section class="card tour-inbox">
+  <span class="tour-stamp">{{ icon('mail',28) }}</span>
+  <div><small class="muted">Учебная почта · Входящие</small><h2>Доставка приостановлена</h2>
+  <p>Срочно! Подтвердите доставку…</p></div>
+</section>
+{% else %}
+<section class="card scan-box">
+  <div class="row"><h2>{{ source or kind_labels[kind] }}</h2><span class="badge" role="status" data-scan-state>Готово к проверке</span></div>
+  <form data-scanner class="stack" method="post" action="{{ url_for('main.check', tour='mail' if tour_step == 'mail' else none) }}"{% if kind in ('qr', 'screenshot') %} enctype="multipart/form-data"{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    {% if kind == 'link' %}
+    <label for="check-value">Адрес сайта</label>
+    <input id="check-value" type="text" inputmode="url" name="value" maxlength="2048" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-describedby="check-help" required>
+    <small id="check-help" class="muted">Анализируется структура ссылки. При сохранении в историю попадёт только домен, без пути и параметров.</small>
+    {% elif kind == 'sms' %}
+    <label for="check-value">Текст SMS</label>
+    <textarea id="check-value" name="value" maxlength="20000" rows="6" required placeholder="Вставьте сообщение без кодов и личных данных"></textarea>
+    <small class="muted">При сохранении в историю попадут только признаки риска и оценка.</small>
+    {% elif kind == 'email' %}
+    {% if tour_step == 'mail' %}
+    <label for="check-value">Учебное письмо</label>
+    <div class="tour-sample"><textarea id="check-value" name="value" rows="3" readonly>{{ example }}</textarea></div>
+    <fieldset class="tour-prediction" data-tour-target>
+      <legend>Какой риск вы ожидаете?</legend>
+      <div class="actions">
+      {% for level, label in severity_labels.items() %}
+        <label><input type="radio" name="prediction" value="{{ level }}" required>{{ label }}</label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    {% else %}
+    <div class="row"><label for="check-value">Текст письма</label><a href="{{ url_for('main.demo') }}">Разобрать примеры</a></div>
+    <textarea id="check-value" name="value" maxlength="20000" rows="10" aria-describedby="check-help" required>{{ example|default("") }}</textarea>
+    <small id="check-help" class="muted">Вставьте текст письма и, если они доступны, строки From и Reply-To. Исходный текст не сохраняется.</small>
+    {% endif %}
+    {% elif kind == 'password' %}
+    <label for="check-value">Пароль для оценки</label>
+    <input id="check-value" type="password" name="value" maxlength="512" autocomplete="off" aria-describedby="check-help" required>
+    <small id="check-help" class="muted">Проверяются длина и распространённые шаблоны. Пароль не сохраняется и не передаётся ИИ.</small>
+    {% elif kind == 'qr' %}
+    <label for="check-image">Изображение QR-кода</label>
+    <input id="check-image" type="file" name="image" accept="image/png,image/jpeg,image/webp,image/bmp" aria-describedby="check-help" required>
+    <small id="check-help" class="muted">PNG, JPEG, WebP или BMP до 6 МБ. Загрузите изображение одного QR-кода. Веб-адрес из кода не открывается автоматически.</small>
+    {% elif kind == 'screenshot' %}
+    <div class="actions">{% for channel in ('Telegram','WhatsApp') %}
+      <a class="button compact{{ ' secondary' if source!=channel }}" href="{{ url_for('main.check',kind='screenshot',source=channel) }}">{{ channel }}</a>
+    {% endfor %}</div>
+    <label class="field">Изображение из {{ source or "WhatsApp или Telegram" }}
+      <input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/bmp" aria-describedby="check-help">
+    </label>
+    <small id="check-help" class="muted">PNG, JPEG, WebP или BMP до 6 МБ. В истории остаются оценка и признаки риска. Скриншот и текст не передаются провайдеру ИИ.</small>
+    <details>
+      <summary>Вставить текст вместо скриншота</summary>
+      <label class="field">Текст сообщения <textarea name="value" maxlength="20000" rows="5"></textarea></label>
+    </details>
+    {% endif %}
+    {% if tour_step == 'mail' %}
+    <input type="hidden" name="private" value="1">
+    <small class="muted">Учебный пример проверяется без внешнего ИИ и не попадёт в личную историю.</small>
+    {% elif kind != 'password' %}
+    <label class="option-line">
+      <input type="checkbox" name="private" value="1" {% if private|default(g.options.private_checks) %}checked{% endif %}>
+      <span>Без сохранения в историю<small>Результат виден только сейчас. Архив, оповещения и запрос к внешнему ИИ для него отключены.</small></span>
+    </label>
+    <input type="hidden" name="private" value="0">
+    {% endif %}
+    <div class="row"><button class="button" type="submit">Проверить</button>
+      {% if not tour_step %}<a class="small" href="{{ url_for('main.account',section='scanner') }}">Настройки проверок</a>{% endif %}
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

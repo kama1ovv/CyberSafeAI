@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from 'chat_parts.html' import bubble, composer %}
+{% block title %}Обращение №{{ ticket.id }}{% endblock %}
+{% block content %}
+  <div class="stack">
+    <h1>{{ ticket.subject }}</h1>
+    <div><a href="{{ url_for('desk.tickets') }}">← Все обращения</a></div>
+    <p class="actions"><span class="muted">Обращение №{{ ticket.id }}</span> <span class="badge" data-ticket-status>{{ statuses[ticket.status] }}</span></p>
+
+    <section class="card stack chat-card" data-chat-user="{{ g.user.id }}">
+      <div class="row panel-ticket" hidden><strong>Обращение №{{ ticket.id }}</strong><span class="badge">{{ statuses[ticket.status] }}</span></div>
+      <div class="conversation" data-log role="log" aria-label="Переписка" {% if ticket.status != 'closed' %}data-since="{{ ticket.updated_at.isoformat() }}"{% endif %}>
+      {% for m, name in messages %}
+        {% set mine = m.author_id == g.user.id and m.sender == 'person' %}
+        {% set label = 'CyberSafe AI' if m.sender == 'ai' else ('Сервис' if m.sender == 'fallback' else ('Вы' if mine else name ~ (' · поддержка' if m.author_id != ticket.user_id else ''))) %}
+        {{ bubble(m, label, mine) }}
+      {% endfor %}
+      </div>
+      {% if ticket.status != 'closed' %}{{ composer(g.user.id != ticket.user_id) }}{% endif %}
+    </section>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if ticket.status == 'closed' %}
+        <button type="submit" class="secondary" name="action" value="reopen">Открыть повторно</button>
+      {% else %}
+        <button type="submit" class="secondary" name="action" value="close">Закрыть обращение</button>
+      {% endif %}
+    </form>
+  </div>
+{% endblock %}

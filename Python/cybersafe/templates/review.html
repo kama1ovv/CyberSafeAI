@@ -1,0 +1,34 @@
+{% macro review(item, origin, kind='all') %}
+<details class="popover">
+  <summary aria-label="Действия с проверкой {{ item.id }}">•••</summary>
+  <form class="popover-panel" method="post" action="{{ url_for('main.check_action', id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="origin" value="{{ origin }}">
+    <input type="hidden" name="filter" value="{{ kind }}">
+    {% if item.archived_at %}<button name="action" value="restore">Вернуть в историю</button>
+    {% else %}<button name="action" value="archive">В архив</button>{% endif %}
+    {% if item.kind == 'link' %}<a href="{{ url_for('desk.reports', check=item.id) }}">Пожаловаться</a>
+    {% else %}<a href="{{ url_for('desk.tickets', check=item.id) }}">Сообщить в поддержку</a>{% endif %}
+    {% if item.disposition != 'safe' %}<button name="action" value="safe">Считаю безопасным</button>{% endif %}
+    {% if item.disposition == 'safe' %}<button name="action" value="pending">Снять отметку</button>{% endif %}
+  </form>
+</details>
+{% endmacro %}
+{% macro archive_button(record, origin, query, favorites) %}
+{% if record.practice %}
+  {% if record.archived_at %}
+  <button class="button secondary compact" type="button" data-tour-target data-restore>Вернуть в историю</button>
+  {% else %}
+  <a class="button secondary compact" data-tour-target data-continue href="{{ url_for('main.archive',tour='archive') }}">В архив</a>
+  {% endif %}
+{% else %}
+<form method="post" action="{{ url_for('main.check_action',id=record.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="origin" value="{{ origin }}">
+  <input type="hidden" name="q" value="{{ query }}">
+  {% for key in ('risk','kind','sort') %}<input type="hidden" name="{{ key }}" value="{{ request.args.get(key,'') }}">{% endfor %}
+  <input type="hidden" name="favorite" value="{{ '1' if favorites else '0' }}">
+  <button class="button secondary compact" name="action" value="{{ 'restore' if record.archived_at else 'archive' }}">{{ 'Вернуть в историю' if record.archived_at else 'В архив' }}</button>
+</form>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,75 @@
+{% from 'icons.html' import icon %}
+
+{% if show_intro %}
+<dialog class="tour" aria-labelledby="intro-heading" aria-describedby="intro-note" {% if first_tour %}data-auto{% endif %}>
+  <div class="tour-cover" aria-hidden="true">
+    <div class="tour-letter">
+      {{ icon('mail', 62) }}
+      <span>{{ icon('shield', 25) }}</span>
+    </div>
+  </div>
+  <div class="stack tour-copy">
+    <small>CyberSafe AI &nbsp;·&nbsp; 10 шагов &nbsp;·&nbsp; 3–5 минут</small>
+    <h2 id="intro-heading">Познакомимся с CyberSafe AI?</h2>
+    <p id="intro-note">Проверьте письмо о посылке, найдите его в истории и попробуйте архив. Затем изучите график, составьте план защиты и потренируйтесь в чате.</p>
+    <p class="muted small">Все задания учебные. История, рейтинг и переписка останутся без изменений.</p>
+    <div class="actions">
+      <a class="button" href="{{ url_for('main.home',tour='guide') }}" autofocus data-begin>Начать {{ icon('arrow') }}</a>
+      <button class="secondary" type="button" data-skip>Пропустить</button>
+    </div>
+    <small class="muted">Вернуться можно через «Ещё» → «Обучение и тесты».</small>
+  </div>
+</dialog>
+{% endif %}
+
+{% macro coach(number, heading, hint, hidden=false) %}
+<section class="card guide" data-guide="{{ number }}" aria-labelledby="guide-{{ number }}" {% if hidden %}hidden{% endif %}>
+  <div class="row">
+    <div class="actions">
+      <span class="guide-meter" aria-hidden="true">{% for n in range(1,11) %}<i{% if n <= number %} class="filled"{% endif %}></i>{% endfor %}</span>
+      <small>Обучение · Шаг {{ number }} из 10</small>
+    </div>
+    <div class="actions guide-nav">
+      {% if number == 5 %}
+      <button class="guide-link" type="button" data-show-verdict>{{ icon('back',15) }} Назад</button>
+      {% elif number >= 6 %}
+      {% set previous = {6:url_for('main.check',tour='mail'), 7:url_for('main.history',tour='history'),
+                         8:url_for('main.archive',tour='archive'),9:url_for('main.analytics',period='month',tour='analytics'),
+                         10:url_for('main.learning',section='plan',tour='plan')} %}
+      <a class="guide-link" href="{{ previous[number] }}" data-guide-back>{{ icon('back',15) }} Назад</a>
+      {% elif number > 1 %}
+      {% set previous = url_for('main.home',tour='guide') if number == 2 else url_for('main.check',tour='choose' if number == 3 else 'mail') %}
+      <a class="guide-link" href="{{ previous }}" data-guide-back>{{ icon('back',15) }} Назад</a>
+      {% endif %}
+      <a class="guide-link" href="{{ url_for('main.home') }}" data-skip>Пропустить {{ icon('close',15) }}</a>
+    </div>
+  </div>
+  <h2 tabindex="-1" id="guide-{{ number }}">{{ heading }}</h2>
+  <p>{{ hint }}</p>
+  {% if number in [2,3] %}<p role="status" class="small" data-kind-hint hidden>Для этого примера выберите «Письмо». Другие проверки можно попробовать после обучения.</p>{% endif %}
+  {% if number == 4 %}
+    <button class="compact" type="button" data-recommend>К рекомендации {{ icon('arrow',16) }}</button>
+  {% endif %}
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</section>
+{% endmacro %}
+
+{% macro challenge() %}
+  {% call coach(5, 'Как поступите с письмом?', 'Сверьтесь с рекомендацией сканера ниже и выберите действие.', hidden=true) %}
+    <div class="actions">
+      <button class="secondary compact" type="button" data-answer="link">Перейду по ссылке</button>
+      <button class="secondary compact" type="button" data-answer="app">Пожалуюсь на письмо и проверю заказ в приложении</button>
+      <button class="secondary compact" type="button" data-answer="code">Отправлю код</button>
+    </div>
+    <p data-response role="status"></p>
+  {% endcall %}
+  <section class="card guide guide-done" data-complete hidden>
+    <div class="actions">{{ icon('shield',28) }} <h2 tabindex="-1">Первая проверка пройдена</h2></div>
+    <p>Верно! Отметьте письмо как фишинг и откройте приложение доставки самостоятельно. Пароли и коды останутся у вас.</p>
+    <p>Теперь посмотрите, где хранятся результаты. Откроется учебная запись.</p>
+    <div class="actions">
+      <a class="button" href="{{ url_for('main.history',tour='history') }}" data-continue>Открыть историю {{ icon('arrow') }}</a>
+      <a class="button secondary" href="{{ url_for('main.home') }}" data-end>Завершить сейчас</a>
+    </div>
+  </section>
+{% endmacro %}

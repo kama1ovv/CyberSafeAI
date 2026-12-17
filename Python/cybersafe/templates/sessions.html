@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Сеансы · CyberSafe AI{% endblock %}
+{% block content %}
+<h1>Сеансы и история входов</h1>
+<div class="actions">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="secondary" name="action" value="others">Завершить другие сеансы</button>
+  </form>
+  <a href="{{ url_for('main.account', section='security') }}">Настройки безопасности</a>
+</div>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Вход</th><th>Приложение или браузер</th><th>Статус</th><th>Действие</th></tr></thead>
+  <tbody>
+  {% for row in page.items %}
+    <tr>
+      <td>{{ row.created_at|datetime_ru }}</td><td>{{ row.user_agent or 'Не указан' }}</td>
+      <td>{% if row.id == g.login_session.id %}Текущий{% elif row.revoked_at %}Завершён{% elif row.expires_at <= now %}Истёк{% else %}Активен{% endif %}</td>
+      <td>{% if not row.revoked_at and row.expires_at > now %}
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ row.id }}">
+          <button class="secondary compact" name="action" value="revoke">Завершить</button>
+        </form>
+      {% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="4">Записей пока нет.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+<div class="actions">
+  {% if page.has_prev %}<a href="{{ url_for('main.sessions', page=page.prev_num) }}">Назад</a>{% endif %}
+  {% if page.has_next %}<a href="{{ url_for('main.sessions', page=page.next_num) }}">Ещё</a>{% endif %}
+</div>
+{% endblock %}

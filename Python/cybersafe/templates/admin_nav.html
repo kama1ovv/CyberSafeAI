@@ -1,0 +1,20 @@
+<div class="nav-group" aria-label="Администрирование">
+  <p class="nav-label">Рабочий стол</p>
+  {{ nav(url_for('desk.dashboard'),'Сводка','home',route=='desk.dashboard') }}
+  {{ nav(url_for('desk.tickets'),'Обращения','message',route in ('desk.tickets','desk.ticket')) }}
+  {{ nav(url_for('desk.reports'),'Жалобы','flag',route=='desk.reports') }}
+  {{ nav(url_for('desk.domains'),'Повторные домены','link',route=='desk.domains') }}
+  <p class="nav-label">Управление</p>
+  {{ nav(url_for('desk.users'),'Пользователи','people',route=='desk.users') }}
+  {% if g.user.role == 'superadmin' %}
+  {% if can_host and not request.environ.get("cybersafe.remote") %}
+  {{ nav(url_for('sharing.manage'),'Подключения','switch',route=='sharing.manage') }}
+  {% endif %}
+  {{ nav(url_for('health.index'),'Диагностика','pulse',route=='health.index') }}
+  {{ nav(url_for('desk.ai_quota'),'Квоты ИИ','spark',route=='desk.ai_quota') }}
+  {% if not request.environ.get("cybersafe.remote") %}
+  {{ nav(url_for('desk.data_overview'),'Данные проекта','data',route in ('desk.data_overview','snapshots.local')) }}
+  {% endif %}
+  {{ nav(url_for('desk.audit'),'Журнал действий','clock',route=='desk.audit') }}
+  {% endif %}
+</div>

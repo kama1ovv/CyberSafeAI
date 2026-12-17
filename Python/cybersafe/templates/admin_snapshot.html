@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% from 'password_fields.html' import password_fields %}
+{% block title %}Локальная копия SQLite{% endblock %}
+{% block content %}
+<div><a href="{{ url_for('desk.data_overview') }}">Данные проекта</a></div>
+<h1>Локальная копия SQLite</h1>
+{% if not enabled %}
+  <p class="card">Копия создаётся на компьютере, где приложение подключено к PostgreSQL.</p>
+{% else %}
+  <section class="card stack">
+    <h2>Состояние копии</h2>
+    <p><code>{{ path }}</code></p>
+    <p>Защищённая копия для SQLCipher <code>{{ browser_path }}</code></p>
+    <p class="muted">Рабочие файлы зашифрованы. Для обычного DB Browser for SQLite разблокируйте просмотр и выберите полную или обезличенную выгрузку.</p>
+    {% if updated %}<p>Обновлена {{ updated|datetime_ru }}.</p>
+    {% else %}<p class="muted">Копия появится после установки пароля.</p>{% endif %}
+    {% if problem %}<p class="flash error" role="alert">{{ problem }}</p>{% endif %}
+    {% if configured %}
+      <form method="post" class="actions">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="secondary" name="action" value="refresh">Обновить из Neon</button>
+        {% if unlocked %}<button class="secondary" name="action" value="lock">Закрыть просмотр</button>{% endif %}
+      </form>
+    {% endif %}
+  </section>
+  {% if configured and not unlocked %}
+    <form class="card stack" method="post">
+      <h2>Открыть копию</h2>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field" for="snapshot-password">Пароль копии</label>
+      <input id="snapshot-password" type="password" name="snapshot_password" maxlength="128" autocomplete="off" required>
+      <div><button name="action" value="unlock">Открыть</button></div>
+    </form>
+  {% endif %}
+  {% if unlocked %}
+    <form class="card stack" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row"><h2>Все данные · {{ tables|length }} таблиц</h2><a href="{{ url_for('snapshots.schema',table=selected) }}">Схема связей →</a></div>
+      <p>Сначала обновите копию из Neon. Полный файл открывается в DB Browser for SQLite без пароля и содержит личные данные, переписку и служебные хеши. Храните его на защищённом диске. Для показа используйте обезличенную копию.</p>
+      <label><input type="checkbox" name="confirm" value="personal" required> Сохранить все данные без шифрования</label>
+      <div class="actions"><input type="password" name="snapshot_password" aria-label="Повторите пароль копии" placeholder="Пароль копии" autocomplete="off" required maxlength="128">
+      <button name="action" value="full">Скачать полную базу .db</button></div>
+    </form>
+    <div class="grid">
+      <form class="card stack" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2>Обезличенная копия</h2>
+        <p>Таблицы и связи без имён, адресов, паролей и текста сообщений. Скачанный файл .db открывается без пароля. Храните его отдельно.</p>
+        <div><button name="action" value="browser">Скачать для SQLite</button></div>
+      </form>
+      <form class="card stack" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2>DB Browser for SQLCipher</h2>
+        <p>Полная защищённая копия с личными данными. Откройте в версии SQLCipher, выберите SQLCipher 4 и введите пароль копии.</p>
+        <div><button class="secondary" name="action" value="export">Скачать зашифрованный .db</button></div>
+      </form>
+    </div>
+    <section class="card stack">
+      <form method="get" class="actions">
+        <label for="snapshot-table">Таблица</label>
+        <select id="snapshot-table" name="table">
+          {% for key, entry in tables.items() %}<option value="{{ key }}"{% if key == selected %} selected{% endif %}>{{ entry[0] }} · {{ key }}</option>{% endfor %}
+        </select>
+        <button class="secondary">Показать записи</button>
+      </form>
+      <h2>{{ label }}</h2>
+      {% if rows %}
+        <div class="table-wrap full-data"><table>
+          <thead><tr>{% for column in columns %}<th scope="col">{{ column }}{{ " · байт" if column=="avatar" else "" }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value if value is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}<p class="muted">На этой странице записей нет.</p>{% endif %}
+      <div class="actions">
+        {% if page > 1 %}<a href="{{ url_for('snapshots.local', table=selected, page=page-1) }}">Предыдущая страница</a>{% endif %}
+        {% if next_page %}<a href="{{ url_for('snapshots.local', table=selected, page=page+1) }}">Следующая страница</a>{% endif %}
+      </div>
+    </section>
+  {% endif %}
+  <details class="card"{% if not configured %} open{% endif %}>
+    <summary>{{ 'Сменить пароль копии' if configured else 'Задать пароль копии' }}</summary>
+    <form class="stack" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">Пароль аккаунта <input type="password" name="current_password" maxlength="128" autocomplete="current-password" required></label>
+      {{ password_fields('Пароль копии', 'snapshot-password-criteria') }}
+      <div><button name="action" value="set_password">Сохранить и создать копию</button></div>
+    </form>
+  </details>
+{% endif %}
+{% endblock %}

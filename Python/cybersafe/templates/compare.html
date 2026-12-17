@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Сравнение ссылок · CyberSafe AI{% endblock %}
+{% block content %}
+<div class="row"><h1>Сравнение ссылок</h1><a href="{{ url_for('main.check') }}">К проверкам →</a></div>
+<form data-compare class="card stack" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label class="field">По одному адресу в строке · от 2 до 10<textarea name="links" required rows="5" maxlength="20500" placeholder="https://example.org&#10;http://example.org">{{ request.form.get('links','') if errors else '' }}</textarea></label>
+{% for error in errors %}<p role="alert">{{ error }}</p>{% endfor %}
+<div class="row"><button>Сравнить</button><small>Без открытия сайтов, записи в историю и вызова Gemini</small></div>
+</form>
+{% if results %}
+<section class="card stack scan-outcome" data-result-level="{{ results[-1].severity }}">
+<h2>Меньше всего признаков риска</h2>
+<p>{% for row in results if row.score==results[0].score %}№{{ row.index }} · {{ row.display }} {% endfor %}</p>
+<p class="rule-note">Балл описывает только структуру адреса. Даже нулевой балл не гарантирует безопасность сайта.</p>
+{% for row in results %}<article class="sample-text"><div class="row"><strong>№{{ row.index }} · {{ row.display }}</strong><span class="badge">{{ severity_labels[row.severity] }} риск · {{ row.score }}/10</span></div><progress max="10" value="{{ row.score }}"></progress>
+{% for reason in row.findings %}<p class="small">{{ reason }}</p>{% endfor %}</article>{% endfor %}
+</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% from 'support_pages.html' import pagination %}
+{% block title %}Жалобы на ссылки{% endblock %}
+{% block content %}
+  <h1>{{ 'Очередь жалоб' if staff else 'Жалобы на ссылки' }}</h1>
+  
+  <div class="stack">
+    <details class="card"{% if request.method == 'POST' or not staff or details %} open{% endif %}>
+      <summary>Сообщить о подозрительной ссылке</summary>
+      <form method="post" action="{{ url_for('desk.reports') }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">Ссылка <input name="url" value="{{ submitted_url }}" inputmode="url" maxlength="2048" placeholder="https://example.com" required></label>
+        <p class="muted">В жалобе сохраняются адрес и путь. Параметры и фрагмент ссылки удаляются.</p>
+        <label class="field">Что показалось подозрительным <textarea name="details" rows="3" maxlength="2000">{{ details }}</textarea></label>
+        <div><button type="submit">Отправить жалобу</button></div>
+      </form>
+    </details>
+
+    <section class="stack" aria-labelledby="reports-title">
+      <h2 id="reports-title">{% if staff %}Жалобы пользователей{% else %}Мои жалобы{% endif %}</h2>
+      {% if selected %}<a href="{{ url_for('desk.reports') }}">← Вернуться ко всем жалобам</a>{% else %}
+      <form method="get" action="{{ url_for('desk.reports') }}" class="actions staff-filters">
+        <label>Статус
+          <select name="status">
+            <option value="">Все статусы</option>
+            {% for value, label in statuses.items() %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        {% if staff %}
+          <label>Приоритет
+            <select name="priority">
+              <option value="">Все приоритеты</option>
+              {% for value, label in priorities.items() %}<option value="{{ value }}"{% if priority == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Исполнитель
+            <select name="assignee">
+              <option value="">Все</option>
+              <option value="mine"{% if assignee == 'mine' %} selected{% endif %}>Назначено мне</option>
+              <option value="unassigned"{% if assignee == 'unassigned' %} selected{% endif %}>Без исполнителя</option>
+            </select>
+          </label>
+          {% if domain %}<input type="hidden" name="domain" value="{{ domain }}">{% endif %}
+        {% endif %}
+        <button type="submit" class="secondary">Фильтровать</button>
+      </form>
+      {% if domain %}<p>Домен: <code>{{ domain }}</code> · <a href="{{ url_for('desk.reports', status=status, priority=priority, assignee=assignee) }}">Сбросить фильтр домена</a></p>{% endif %}
+      {% endif %}
+      {% for item in page.items %}
+        <article class="card stack" id="report-{{ item.id }}">
+          <p class="actions"><strong>Жалоба №{{ item.id }}</strong> <span class="badge">{{ statuses[item.status] }}</span>
+            {% if staff %}<span class="badge{% if item.priority == 'urgent' %} high{% endif %}">{{ priorities[item.priority] }}</span>{% endif %}
+          </p>
+          <p class="pre-wrap"><code>{{ item.url }}</code></p>
+          {% if item.details %}<p class="pre-wrap">{{ item.details }}</p>{% endif %}
+          <p class="muted">{% if staff %}{{ owners[item.user_id].name }} · {% endif %}{{ item.created_at|datetime_ru }}</p>
+          {% if staff %}
+            <form method="post" action="{{ url_for('desk.report_status', report_id=item.id,report=selected,status=status or none,priority=priority or none,assignee=assignee or none,domain=domain or none,page=page.page if page.page>1 else none) }}" class="actions">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label>Статус жалобы
+                <select name="status">
+                  {% for value, label in statuses.items() %}<option value="{{ value }}"{% if item.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </label>
+              <label>Приоритет
+                <select name="priority">
+                  {% for value, label in priorities.items() %}<option value="{{ value }}"{% if item.priority == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </label>
+              <label>Исполнитель
+                <select name="assigned_to">
+                  <option value="">Без исполнителя</option>
+                  {% if item.assigned_to_id and item.assigned_to_id not in team %}<option value="" selected>Прежний исполнитель недоступен</option>{% endif %}
+                  {% for id, name in team.items() %}<option value="{{ id }}"{% if item.assigned_to_id == id %} selected{% endif %}>{{ name }}</option>{% endfor %}
+                </select>
+              </label>
+              <button type="submit" class="secondary">Сохранить</button>
+            </form>
+          {% endif %}
+        </article>
+      {% else %}
+        <p class="muted">Жалоб по этому фильтру пока нет.</p>
+      {% endfor %}
+      {{ pagination(page, 'desk.reports', {'status': status, 'domain': domain, 'priority': priority, 'assignee': assignee}) }}
+    </section>
+  </div>
+{% endblock %}
