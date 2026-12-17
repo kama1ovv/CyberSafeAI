@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS codes (
+  id TEXT PRIMARY KEY,
+  recipient TEXT NOT NULL,
+  origin TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  issued INTEGER NOT NULL,
+  digest TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  used INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS by_time ON codes(issued);
