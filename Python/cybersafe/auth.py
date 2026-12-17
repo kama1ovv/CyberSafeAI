@@ -15,7 +15,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import addresses
 from .device import DEVICE_HEADER, DEVICE_SECRET_PATTERN
-from .mail import MailError, consume_code, issue_code, mail_ready
+from .mail import MailError, consume_code, issue_code, codes_ready
 from .models import AuditLog, DeviceProfile, EmailCode, LoginAttempt, LoginSession, Notification, ProfileOptions, User, db, utcnow
 from .preferences import STAFF_PAGES, start_pages
 
@@ -457,7 +457,7 @@ def recover():
         stage = "code"
         register_attempt("reset_email" if action == "send" else "recover", identity.lower()[:254])
         if action == "send":
-            if not mail_ready():
+            if not codes_ready():
                 flash("Отправка писем временно недоступна. Попробуйте позже.", "error")
                 stage = "request"
             else:
@@ -484,7 +484,7 @@ def recover():
             revoke_sessions(user.id)
             add_audit("password_recovered", actor=user)
             db.session.commit()
-        except ValueError as exc:
+        except (ValueError, MailError) as exc:
             flash(str(exc), "error")
         else:
             flash("Пароль изменён. Войдите с новым паролем.", "success")

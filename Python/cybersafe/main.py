@@ -15,7 +15,7 @@ from . import KIND_LABELS, SEVERITY_LABELS, addresses, ai, checks, dashboard, de
 from .auth import (DEVICE_RETENTIONS, add_audit, clear_reset_codes, desktop_start, device_profile,
                    login_required, new_password, normalize_email, normalize_username, notify, password_matches, register_attempt,
                    revoke_sessions, set_device_retention, validate_name)
-from .mail import MailError, consume_code, issue_code, mail_ready
+from .mail import MailError, consume_code, issue_code, codes_ready
 from .local_ml import classify_email
 from .models import EmailCode, CheckRecord, ChecklistItem, LoginSession, Notification, QuizRun, User, db, utcnow
 from .preferences import ACCOUNT_SECTIONS, ARCHIVE_LEVELS, DENSITIES, TEXT_SIZES, THEMES, start_pages
@@ -638,7 +638,7 @@ def _render_account(section, advice=None):
                            device=device_profile(g.user.id) if section == "security" else None,
                            retentions=DEVICE_RETENTIONS,
                            provider=ai.PROVIDERS[config["AI_PROVIDER"]][0], ai_limit=config["AI_DAILY_LIMIT"],
-                           can_test=ai.available(g.user), mail_ready=mail_ready())
+                           can_test=ai.available(g.user), mail_ready=codes_ready())
 
 
 @bp.route("/sessions", methods=["GET", "POST"])
