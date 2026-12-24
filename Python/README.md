@@ -4,7 +4,7 @@
 
 Проверенная среда — Windows x64, CPython 3.12 x64 и PowerShell. Команды ниже выполняются из этой папки, рядом с `app.py`. Для установки библиотек нужен интернет.
 
-## 1. Запуск на учебных данных
+## 1. Запуск приложения
 
 Откройте эту папку в VS Code через **Файл → Открыть папку**. Создайте окружение в терминале.
 
@@ -13,14 +13,14 @@
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py demo
+.\.venv\Scripts\python.exe app.py
 ```
 
-Выберите один из трёх учебных профилей. Для повторного запуска достаточно последней команды. В VS Code с установленным расширением Python Debugger можно выбрать конфигурацию **CyberSafe AI · Демо без личных данных** и нажать F5.
+Для следующего запуска достаточно последней команды. В VS Code с расширением Python Debugger можно выбрать **CyberSafe AI · Личный профиль** и нажать F5. Для показа без интернета выполните `.\.venv\Scripts\python.exe app.py demo` и выберите один из трёх учебных профилей.
 
 ## Личный профиль на этом ПК
 
-После установки зависимостей выполните `.\.venv\Scripts\python.exe app.py personal`. Выберите «Регистрация», запросите код по почте и создайте профиль. При следующем запуске используйте ту же команду. Личная база находится в `%LOCALAPPDATA%\CyberSafeAI\personal\profiles.sqlite3`. Она общая для трёх способов запуска на одном ПК и не синхронизируется с Neon.
+При обычном запуске сразу откроется вход или сохранённый профиль. Для создания аккаунта выберите «Регистрация», запросите код по почте и создайте профиль. При следующем запуске используйте ту же команду. Личная база находится в `%LOCALAPPDATA%\CyberSafeAI\personal\profiles.sqlite3`. Она общая для трёх способов запуска на одном ПК и не синхронизируется с Neon.
 
 Письма для личных и временных профилей отправляет [сервис кодов](../demo-mail). Внешние ключи не требуются. Настройки SMTP ниже предназначены для отдельной базы владельца.
 
@@ -39,10 +39,10 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```powershell
 .\.venv\Scripts\python.exe app.py db-info
 .\.venv\Scripts\python.exe app.py create-admin --email owner@example.org
-.\.venv\Scripts\python.exe app.py
+.\.venv\Scripts\python.exe app.py owner
 ```
 
-Войдите по указанной почте и паролю. В дальнейшем запускайте только `app.py`. Для обычной регистрации и восстановления пароля нужна почта.
+Войдите по указанной почте и паролю. Для входа в общую базу используйте `app.py owner`. Настройте почту владельца для регистрации и восстановления пароля в этой базе. При запуске без аргументов открываются личные профили устройства.
 
 ## 3. Дополнительные сервисы
 
@@ -73,7 +73,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 | Что искать | Файлы |
 | --- | --- |
 | Точка входа, окно, сервер | [app.py](app.py), [desktop.py](cybersafe/desktop.py), [__init__.py](cybersafe/__init__.py) |
-| Профили, сессии и почта | [auth.py](cybersafe/auth.py), [addresses.py](cybersafe/addresses.py), [mail.py](cybersafe/mail.py) |
+| Профили, сессии и почта | [auth.py](cybersafe/auth.py), [addresses.py](cybersafe/addresses.py), [mail.py](cybersafe/mail.py), [demo_mail.py](cybersafe/demo_mail.py) |
 | Таблицы, обновления и копии | [models.py](cybersafe/models.py), [schema.py](cybersafe/schema.py), [snapshot.py](cybersafe/snapshot.py) |
 | Сканер и принятие решений | [checks.py](cybersafe/checks.py), [decision.py](cybersafe/decision.py), [ocr.py](cybersafe/ocr.py) |
 | Модель и примеры | [local_ml.py](cybersafe/local_ml.py), [fraud](cybersafe/fraud), [ai.py](cybersafe/ai.py) |

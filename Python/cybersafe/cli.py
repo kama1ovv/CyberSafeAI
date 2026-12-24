@@ -122,6 +122,7 @@ def _parser():
     owner.add_argument("--email", required=True)
     owner.add_argument("--name", help="Имя нового профиля")
     owner.add_argument("--promote", action="store_true", help="Повысить существующий активный профиль")
+    commands.add_parser("owner", help="Запустить основную базу владельца из .env")
     commands.add_parser("personal", help="Открыть личные профили на этом устройстве")
     commands.add_parser("demo", help="Открыть временную учебную базу")
     commands.add_parser("db-info", help="Проверить подключение к базе и количество записей")
@@ -139,9 +140,9 @@ def _parser():
 
 def main():
     args = _parser().parse_args()
-    if args.command == "personal":
+    if args.command in {"personal", "owner"}:
         from .desktop import run_desktop
-        return run_desktop(personal=True)
+        return run_desktop(personal=args.command == "personal")
     if args.command == "demo":
         from .desktop import run_desktop
         with tempfile.TemporaryDirectory(prefix="cybersafe-demo-") as folder:

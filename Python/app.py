@@ -15,7 +15,7 @@ def main():
             file=sys.stderr,
         )
         return 1
-    return run_desktop()
+    return run_desktop(personal=True)
 
 
 if __name__ == "__main__":

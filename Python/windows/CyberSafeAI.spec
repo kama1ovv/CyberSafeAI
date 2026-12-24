@@ -9,8 +9,6 @@ assets += [(str(root / "licenses"), "licenses")]
 assets += collect_data_files("rapidocr", includes=["**/*.yaml", "**/*.txt", "models/PP-OCRv6_det_small.onnx"])
 for name in ("rapidocr", "onnxruntime", "email-validator", "keyring", "psycopg", "cheroot"):
     assets += copy_metadata(name)
-if (root / "windows/server.txt").exists():
-    assets += [(str(root / "windows/server.txt"), ".")]
 
 import sys
 zxing = Path(sys.prefix) / "Lib/site-packages/zxing_cpp.libs"
